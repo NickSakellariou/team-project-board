@@ -149,8 +149,8 @@ dotnet_diagnostic.MA0051.severity = none
 dotnet_diagnostic.CA1002.severity = none
 dotnet_diagnostic.MA0016.severity = none
 
-# CA1707: "identifier contains underscores" — test names use the
-# [Method]_[Scenario]_[ExpectedResult] convention.
+# CA1707: "identifier contains underscores" — test names use the Action_Result_Condition
+# convention (docs/concepts/testing-strategy.md#naming).
 # Note the leading ** rather than **/: a `**/` prefix needs at least one directory ahead of
 # the match, so it skips test projects that sit at the root of src/backend — which is where
 # TeamProjectBoard.Host.Tests.Unit lives, next to the Host it tests.

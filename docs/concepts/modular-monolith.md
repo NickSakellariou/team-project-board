@@ -57,7 +57,7 @@ constraint, because every other module may reference this project, so anything r
 from it is transitively reachable by all of them. Let one contract expose a domain entity
 and the boundary is gone, quietly, with everything still compiling.
 
-`ModuleBoundaryTests.UsersPublicApi_ShouldNotDependOn_TheRestOfItsModule` is the test that
+`ModuleBoundaryTests.UsersPublicApi_ShouldNotDependOnTheRestOfItsModule` is the test that
 catches it.
 
 ### 3. Database schemas

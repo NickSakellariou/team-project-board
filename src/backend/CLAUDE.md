@@ -134,7 +134,10 @@ Documentation is a deliverable here, not an afterthought.
 - **NSubstitute** for substitutes (not Moq)
 - Testcontainers + Respawn for integration tests against real Postgres
 - NetArchTest for architecture tests
-- Naming: `[Method]_[Scenario]_[ExpectedResult]`
+- Naming: `Action_Result_Condition`, e.g. `HandleAsync_ReturnsNotFound_WhenTheUserDoesNotExist`.
+  The condition opens with `When`/`With`/`For`/`As`/…; omit it only when the behaviour is
+  unconditional (`HandleAsync_PassesTheCancellationTokenThrough`). `TestNamingTests`
+  enforces the shape; the full rule is in `docs/concepts/testing-strategy.md#naming`
 - Verify a new architecture rule by breaking it once, then reverting
 
 ## DI registration

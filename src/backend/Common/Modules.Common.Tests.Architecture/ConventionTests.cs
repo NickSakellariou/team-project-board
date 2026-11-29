@@ -16,7 +16,7 @@ public class ConventionTests
 {
     /// <summary>Endpoint classes must be named <c>*Endpoint</c>.</summary>
     [Fact]
-    public void ApiEndpoints_ShouldBeNamed_Endpoint()
+    public void ApiEndpoints_ShouldEndInEndpoint()
     {
         var result = Types.InAssembly(ModuleAssemblies.UsersFeatures)
             .That()
@@ -30,7 +30,7 @@ public class ConventionTests
 
     /// <summary>Handler classes must be named <c>*Handler</c>.</summary>
     [Fact]
-    public void Handlers_ShouldBeNamed_Handler()
+    public void Handlers_ShouldEndInHandler()
     {
         var result = Types.InAssembly(ModuleAssemblies.UsersFeatures)
             .That()
@@ -98,7 +98,7 @@ public class ConventionTests
     /// whose handler was renamed out of the convention and so is no longer registered.
     /// </remarks>
     [Fact]
-    public void EveryEndpoint_ShouldHave_AMatchingHandler()
+    public void EveryEndpoint_ShouldHaveAMatchingHandler()
     {
         var endpointSlices = Types.InAssembly(ModuleAssemblies.UsersFeatures)
             .That()

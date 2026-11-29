@@ -17,7 +17,7 @@ namespace Modules.Users.Tests.Integration.Tests;
 public class SelfAdministrationGuardTests(UsersApiFactory factory) : BaseApiTest(factory)
 {
     [Fact]
-    public async Task DeleteUser_DeletingYourOwnAccount_IsRejected()
+    public async Task DeleteUser_IsRejected_WhenDeletingYourOwnAccount()
     {
         var admin = await AuthenticateAsAdminAndGetSelfAsync();
 
@@ -29,7 +29,7 @@ public class SelfAdministrationGuardTests(UsersApiFactory factory) : BaseApiTest
     }
 
     [Fact]
-    public async Task DeleteUser_DeletingYourOwnAccount_LeavesTheAccountIntact()
+    public async Task DeleteUser_LeavesTheAccountIntact_WhenDeletingYourOwnAccount()
     {
         var admin = await AuthenticateAsAdminAndGetSelfAsync();
 
@@ -43,7 +43,7 @@ public class SelfAdministrationGuardTests(UsersApiFactory factory) : BaseApiTest
     }
 
     [Fact]
-    public async Task UpdateUserRole_ChangingYourOwnRole_IsRejected()
+    public async Task UpdateUserRole_IsRejected_WhenChangingYourOwnRole()
     {
         var admin = await AuthenticateAsAdminAndGetSelfAsync();
 
@@ -55,7 +55,7 @@ public class SelfAdministrationGuardTests(UsersApiFactory factory) : BaseApiTest
     }
 
     [Fact]
-    public async Task UpdateUserRole_ChangingYourOwnRole_LeavesTheRoleIntact()
+    public async Task UpdateUserRole_LeavesTheRoleIntact_WhenChangingYourOwnRole()
     {
         var admin = await AuthenticateAsAdminAndGetSelfAsync();
 
@@ -68,7 +68,7 @@ public class SelfAdministrationGuardTests(UsersApiFactory factory) : BaseApiTest
     }
 
     [Fact]
-    public async Task DeleteUser_DeletingSomeoneElse_IsStillAllowed()
+    public async Task DeleteUser_IsStillAllowed_WhenDeletingSomeoneElse()
     {
         // The counterweight. A guard that rejected every delete would pass all of the
         // tests above and break the feature.
@@ -81,7 +81,7 @@ public class SelfAdministrationGuardTests(UsersApiFactory factory) : BaseApiTest
     }
 
     [Fact]
-    public async Task UpdateUserRole_ChangingSomeoneElsesRole_IsStillAllowed()
+    public async Task UpdateUserRole_IsStillAllowed_WhenChangingSomeoneElsesRole()
     {
         var target = await RegisterAsync();
         await AuthenticateAsAdminAsync();

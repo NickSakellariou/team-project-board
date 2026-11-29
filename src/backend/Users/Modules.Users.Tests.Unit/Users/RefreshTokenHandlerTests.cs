@@ -21,7 +21,7 @@ public class RefreshTokenHandlerTests
     private RefreshTokenHandler CreateHandler() => new(_authenticationService);
 
     [Fact]
-    public async Task HandleAsync_WithAValidPair_ReturnsTheNewTokens()
+    public async Task HandleAsync_ReturnsTheNewTokens_WithAValidPair()
     {
         var expiresAt = DateTime.UtcNow.AddMinutes(15);
         _authenticationService
@@ -56,7 +56,7 @@ public class RefreshTokenHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenTheTokenIsRejected_PropagatesTheError()
+    public async Task HandleAsync_PropagatesTheError_WhenTheTokenIsRejected()
     {
         _authenticationService
             .RefreshAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -71,7 +71,7 @@ public class RefreshTokenHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenTheServiceReturnsSeveralErrors_KeepsThemAll()
+    public async Task HandleAsync_KeepsThemAll_WhenTheServiceReturnsSeveralErrors()
     {
         _authenticationService
             .RefreshAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())

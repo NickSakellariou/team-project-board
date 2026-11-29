@@ -17,7 +17,7 @@ namespace Modules.Users.Tests.Integration.Tests;
 public class UserAuthorizationTests(UsersApiFactory factory) : BaseApiTest(factory)
 {
     [Fact]
-    public async Task GetUserById_AsAnOrdinaryUser_ReturnsForbidden()
+    public async Task GetUserById_ReturnsForbidden_AsAnOrdinaryUser()
     {
         var other = await RegisterAsync("other@example.com", displayName: "Other");
         await RegisterAsync();
@@ -33,7 +33,7 @@ public class UserAuthorizationTests(UsersApiFactory factory) : BaseApiTest(facto
     }
 
     [Fact]
-    public async Task GetUserById_AsAnAdmin_ReturnsTheUser()
+    public async Task GetUserById_ReturnsTheUser_AsAnAdmin()
     {
         var target = await RegisterAsync();
         await AuthenticateAsAdminAsync();
@@ -45,7 +45,7 @@ public class UserAuthorizationTests(UsersApiFactory factory) : BaseApiTest(facto
     }
 
     [Fact]
-    public async Task GetUserById_ForAnUnknownId_ReturnsNotFound()
+    public async Task GetUserById_ReturnsNotFound_ForAnUnknownId()
     {
         await AuthenticateAsAdminAsync();
 
@@ -56,7 +56,7 @@ public class UserAuthorizationTests(UsersApiFactory factory) : BaseApiTest(facto
     }
 
     [Fact]
-    public async Task UpdateUserRole_AsAnAdmin_ChangesTheRole()
+    public async Task UpdateUserRole_ChangesTheRole_AsAnAdmin()
     {
         var target = await RegisterAsync();
         await AuthenticateAsAdminAsync();
@@ -75,7 +75,7 @@ public class UserAuthorizationTests(UsersApiFactory factory) : BaseApiTest(facto
     }
 
     [Fact]
-    public async Task UpdateUserRole_AsAnOrdinaryUser_ReturnsForbidden()
+    public async Task UpdateUserRole_ReturnsForbidden_AsAnOrdinaryUser()
     {
         var target = await RegisterAsync("target@example.com", displayName: "Target");
         await RegisterAsync();
@@ -92,7 +92,7 @@ public class UserAuthorizationTests(UsersApiFactory factory) : BaseApiTest(facto
     }
 
     [Fact]
-    public async Task UpdateUserRole_WithAnUnknownRole_ReturnsBadRequest()
+    public async Task UpdateUserRole_ReturnsBadRequest_WithAnUnknownRole()
     {
         var target = await RegisterAsync();
         await AuthenticateAsAdminAsync();
@@ -105,7 +105,7 @@ public class UserAuthorizationTests(UsersApiFactory factory) : BaseApiTest(facto
     }
 
     [Fact]
-    public async Task DeleteUser_AsAnAdmin_RemovesTheUser()
+    public async Task DeleteUser_RemovesTheUser_AsAnAdmin()
     {
         var target = await RegisterAsync();
         await AuthenticateAsAdminAsync();
@@ -121,7 +121,7 @@ public class UserAuthorizationTests(UsersApiFactory factory) : BaseApiTest(facto
     }
 
     [Fact]
-    public async Task DeleteUser_AsAnOrdinaryUser_ReturnsForbidden()
+    public async Task DeleteUser_ReturnsForbidden_AsAnOrdinaryUser()
     {
         var other = await RegisterAsync("other@example.com", displayName: "Other");
         await RegisterAsync();
@@ -135,7 +135,7 @@ public class UserAuthorizationTests(UsersApiFactory factory) : BaseApiTest(facto
     }
 
     [Fact]
-    public async Task DeleteUser_AsAnOrdinaryUser_LeavesTheTargetIntact()
+    public async Task DeleteUser_LeavesTheTargetIntact_AsAnOrdinaryUser()
     {
         var other = await RegisterAsync("other@example.com", displayName: "Other");
         await RegisterAsync();
@@ -154,7 +154,7 @@ public class UserAuthorizationTests(UsersApiFactory factory) : BaseApiTest(facto
     }
 
     [Fact]
-    public async Task DeleteUser_ForAnUnknownId_ReturnsNotFound()
+    public async Task DeleteUser_ReturnsNotFound_ForAnUnknownId()
     {
         await AuthenticateAsAdminAsync();
 
@@ -165,7 +165,7 @@ public class UserAuthorizationTests(UsersApiFactory factory) : BaseApiTest(facto
     }
 
     [Fact]
-    public async Task UpdateUser_AsAnOrdinaryUser_ReturnsForbidden()
+    public async Task UpdateUser_ReturnsForbidden_AsAnOrdinaryUser()
     {
         var other = await RegisterAsync("other@example.com", displayName: "Other");
         await RegisterAsync();
@@ -184,7 +184,7 @@ public class UserAuthorizationTests(UsersApiFactory factory) : BaseApiTest(facto
     }
 
     [Fact]
-    public async Task UpdateUser_ForAnUnknownId_ReturnsNotFound()
+    public async Task UpdateUser_ReturnsNotFound_ForAnUnknownId()
     {
         await AuthenticateAsAdminAsync();
 
@@ -196,7 +196,7 @@ public class UserAuthorizationTests(UsersApiFactory factory) : BaseApiTest(facto
     }
 
     [Fact]
-    public async Task UpdateUser_WithABlankDisplayName_ReturnsBadRequest()
+    public async Task UpdateUser_ReturnsBadRequest_WithABlankDisplayName()
     {
         var target = await RegisterAsync();
         await AuthenticateAsAdminAsync();
@@ -208,7 +208,7 @@ public class UserAuthorizationTests(UsersApiFactory factory) : BaseApiTest(facto
     }
 
     [Fact]
-    public async Task UpdateUser_AsAnAdmin_ChangesTheDisplayName()
+    public async Task UpdateUser_ChangesTheDisplayName_AsAnAdmin()
     {
         var target = await RegisterAsync();
         await AuthenticateAsAdminAsync();

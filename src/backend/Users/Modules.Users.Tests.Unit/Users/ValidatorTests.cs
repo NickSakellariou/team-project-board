@@ -23,7 +23,7 @@ public class ValidatorTests
     private readonly RefreshTokenRequestValidator _refreshValidator = new();
 
     [Fact]
-    public void RegisterUser_WithValidRequest_Passes()
+    public void RegisterUser_Passes_WithValidRequest()
     {
         var result = _registerValidator.Validate(
             new RegisterUserRequest("nick@example.com", "Password1", "Nick"));
@@ -37,7 +37,7 @@ public class ValidatorTests
     [InlineData("nick@example.com", "short", "Nick")]
     [InlineData("nick@example.com", "", "Nick")]
     [InlineData("nick@example.com", "Password1", "")]
-    public void RegisterUser_WithInvalidRequest_Fails(string email, string password, string displayName)
+    public void RegisterUser_Fails_WithInvalidRequest(string email, string password, string displayName)
     {
         var result = _registerValidator.Validate(new RegisterUserRequest(email, password, displayName));
 
@@ -45,7 +45,7 @@ public class ValidatorTests
     }
 
     [Fact]
-    public void RegisterUser_WithAnExcessivelyLongPassword_Fails()
+    public void RegisterUser_Fails_WithAnExcessivelyLongPassword()
     {
         // Guards the upper bound: hashing is deliberately slow, so an unbounded password
         // is a cheap way to make the server do expensive work.
@@ -65,7 +65,7 @@ public class ValidatorTests
     }
 
     [Fact]
-    public void LoginUser_WithMissingPassword_Fails()
+    public void LoginUser_Fails_WithMissingPassword()
     {
         Assert.False(_loginValidator.Validate(new LoginUserRequest("nick@example.com", "")).IsValid);
     }
@@ -86,7 +86,7 @@ public class ValidatorTests
     }
 
     [Fact]
-    public void UpdateUser_WithAValidDisplayName_Passes()
+    public void UpdateUser_Passes_WithAValidDisplayName()
     {
         Assert.True(_updateValidator.Validate(new UpdateUserRequest("Nick")).IsValid);
     }
@@ -94,7 +94,7 @@ public class ValidatorTests
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public void UpdateUser_WithABlankDisplayName_Fails(string displayName)
+    public void UpdateUser_Fails_WithABlankDisplayName(string displayName)
     {
         // A whitespace-only name passes a naive null check and then renders as an empty
         // label everywhere the frontend shows it.
@@ -102,7 +102,7 @@ public class ValidatorTests
     }
 
     [Fact]
-    public void UpdateUser_AtTheLengthLimit_Passes()
+    public void UpdateUser_Passes_AtTheLengthLimit()
     {
         // The boundary in both directions, because an off-by-one here is invisible until
         // someone with a long name is rejected.
@@ -110,13 +110,13 @@ public class ValidatorTests
     }
 
     [Fact]
-    public void UpdateUser_PastTheLengthLimit_Fails()
+    public void UpdateUser_Fails_PastTheLengthLimit()
     {
         Assert.False(_updateValidator.Validate(new UpdateUserRequest(new string('a', 129))).IsValid);
     }
 
     [Fact]
-    public void RefreshToken_WithBothTokens_Passes()
+    public void RefreshToken_Passes_WithBothTokens()
     {
         Assert.True(_refreshValidator.Validate(new RefreshTokenRequest("access", "refresh")).IsValid);
     }
@@ -125,7 +125,7 @@ public class ValidatorTests
     [InlineData("", "refresh")]
     [InlineData("access", "")]
     [InlineData("", "")]
-    public void RefreshToken_WithAMissingToken_Fails(string accessToken, string refreshToken)
+    public void RefreshToken_Fails_WithAMissingToken(string accessToken, string refreshToken)
     {
         // Both halves are required. Letting an empty access token through would send it to
         // the signature check, which rejects it anyway — but as a generic failure, after

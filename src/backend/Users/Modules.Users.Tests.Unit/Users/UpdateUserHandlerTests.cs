@@ -19,7 +19,7 @@ public class UpdateUserHandlerTests
         new(_userManager, NullLogger<UpdateUserHandler>.Instance);
 
     [Fact]
-    public async Task HandleAsync_WithAValidRequest_ChangesTheDisplayName()
+    public async Task HandleAsync_ChangesTheDisplayName_WithAValidRequest()
     {
         var user = IdentitySubstitutes.AUser("user-1", "Old Name");
         _userManager.FindByIdAsync("user-1").Returns(user);
@@ -52,7 +52,7 @@ public class UpdateUserHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenTheUserDoesNotExist_ReturnsNotFound()
+    public async Task HandleAsync_ReturnsNotFound_WhenTheUserDoesNotExist()
     {
         _userManager.FindByIdAsync("missing").Returns((User?)null);
 
@@ -66,7 +66,7 @@ public class UpdateUserHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenIdentityRefusesTheUpdate_ReturnsUpdateFailed()
+    public async Task HandleAsync_ReturnsUpdateFailed_WhenIdentityRefusesTheUpdate()
     {
         var user = IdentitySubstitutes.AUser("user-1");
         _userManager.FindByIdAsync("user-1").Returns(user);

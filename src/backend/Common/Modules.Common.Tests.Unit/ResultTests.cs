@@ -13,7 +13,7 @@ namespace Modules.Common.Tests.Unit;
 public class ResultTests
 {
     [Fact]
-    public void ImplicitConversion_FromValue_ProducesSuccess()
+    public void ImplicitConversion_ProducesSuccess_FromValue()
     {
         Result<string> result = "hello";
 
@@ -24,7 +24,7 @@ public class ResultTests
     }
 
     [Fact]
-    public void ImplicitConversion_FromError_ProducesFailure()
+    public void ImplicitConversion_ProducesFailure_FromError()
     {
         Result<string> result = Error.NotFound("Test.NotFound", "not found");
 
@@ -35,7 +35,7 @@ public class ResultTests
     }
 
     [Fact]
-    public void ImplicitConversion_FromErrorList_KeepsEveryError()
+    public void ImplicitConversion_KeepsEveryError_FromErrorList()
     {
         List<Error> errors =
         [
@@ -50,7 +50,7 @@ public class ResultTests
     }
 
     [Fact]
-    public void Value_WhenResultIsError_Throws()
+    public void Value_Throws_WhenResultIsError()
     {
         Result<string> result = Error.Failure("Test.Failure", "failed");
 
@@ -60,7 +60,7 @@ public class ResultTests
     }
 
     [Fact]
-    public void FirstError_WhenResultIsSuccess_Throws()
+    public void FirstError_Throws_WhenResultIsSuccess()
     {
         Result<string> result = "value";
 
@@ -68,7 +68,7 @@ public class ResultTests
     }
 
     [Fact]
-    public void FromErrors_WithEmptyList_Throws()
+    public void FromErrors_Throws_WithEmptyList()
     {
         // A "failed" result with no errors would satisfy neither IsSuccess nor IsError
         // meaningfully, so it must be impossible to construct.
@@ -85,7 +85,7 @@ public class ResultTests
     }
 
     [Fact]
-    public void Errors_WithTheSameContent_AreEqual()
+    public void Errors_AreEqual_WithTheSameContent()
     {
         var first = Error.NotFound("Test.NotFound", "not found");
         var second = Error.NotFound("Test.NotFound", "not found");
@@ -97,7 +97,7 @@ public class ResultTests
     }
 
     [Fact]
-    public void Errors_DifferingOnlyByType_AreNotEqual()
+    public void Errors_AreNotEqual_WhenTheyDifferOnlyByType()
     {
         var notFound = Error.NotFound("Same.Code", "same description");
         var conflict = Error.Conflict("Same.Code", "same description");

@@ -34,7 +34,7 @@ public class EndpointResultsExtensionsTests
     [InlineData(ErrorType.Failure, StatusCodes.Status400BadRequest)]
     [InlineData(ErrorType.Unexpected, StatusCodes.Status500InternalServerError)]
     [InlineData(ErrorType.Custom, StatusCodes.Status400BadRequest)]
-    public void ToProblem_MapsEachErrorType_ToItsStatusCode(ErrorType type, int expectedStatusCode)
+    public void ToProblem_MapsEachErrorTypeToItsStatusCode(ErrorType type, int expectedStatusCode)
     {
         var result = new[] { AnErrorOfType(type) }.ToProblem();
 
@@ -42,7 +42,7 @@ public class EndpointResultsExtensionsTests
     }
 
     [Fact]
-    public void ToProblem_WithSeveralErrors_TakesTheStatusFromTheFirst()
+    public void ToProblem_TakesTheStatusFromTheFirst_WithSeveralErrors()
     {
         var result = new[]
         {
@@ -56,7 +56,7 @@ public class EndpointResultsExtensionsTests
     }
 
     [Fact]
-    public void ToProblem_ReportsEveryError_NotJustTheOneThatSetTheStatus()
+    public void ToProblem_ReportsEveryErrorNotJustTheOneThatSetTheStatus()
     {
         var result = new[]
         {
@@ -72,7 +72,7 @@ public class EndpointResultsExtensionsTests
     }
 
     [Fact]
-    public void ToProblem_KeysTheBodyByErrorCode_NotByDescription()
+    public void ToProblem_KeysTheBodyByErrorCodeNotByDescription()
     {
         var result = new[] { Error.NotFound("Users.NotFound", "User 'abc' was not found.") }.ToProblem();
 
@@ -82,7 +82,7 @@ public class EndpointResultsExtensionsTests
     }
 
     [Fact]
-    public void ToProblem_GroupsErrorsSharingACode_IntoOneEntry()
+    public void ToProblem_GroupsErrorsIntoOneEntry_WhenTheyShareACode()
     {
         var result = new[]
         {
@@ -98,7 +98,7 @@ public class EndpointResultsExtensionsTests
     }
 
     [Fact]
-    public void ToProblem_WithNoErrors_IsA500RatherThanAnEmptySuccess()
+    public void ToProblem_IsA500RatherThanAnEmptySuccess_WithNoErrors()
     {
         var result = Array.Empty<Error>().ToProblem();
 
@@ -109,13 +109,13 @@ public class EndpointResultsExtensionsTests
     }
 
     [Fact]
-    public void ToProblem_WithNullErrors_Throws()
+    public void ToProblem_Throws_WithNullErrors()
     {
         Assert.Throws<ArgumentNullException>(() => ((IReadOnlyList<Error>)null!).ToProblem());
     }
 
     [Fact]
-    public void ToProblemResult_ForASingleError_MatchesTheListOverload()
+    public void ToProblemResult_MatchesTheListOverload_ForASingleError()
     {
         var error = Error.Unauthorized("Request.NotAuthenticated", "The request is not authenticated.");
 

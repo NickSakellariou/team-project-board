@@ -21,7 +21,7 @@ public class LoginUserHandlerTests
     private LoginUserHandler CreateHandler() => new(_authenticationService);
 
     [Fact]
-    public async Task HandleAsync_WithValidCredentials_ReturnsTokens()
+    public async Task HandleAsync_ReturnsTokens_WithValidCredentials()
     {
         var expiresAt = DateTime.UtcNow.AddMinutes(15);
         _authenticationService
@@ -38,7 +38,7 @@ public class LoginUserHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WithWrongPassword_ReturnsInvalidCredentials()
+    public async Task HandleAsync_ReturnsInvalidCredentials_WithWrongPassword()
     {
         _authenticationService
             .LoginAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -55,7 +55,7 @@ public class LoginUserHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenAccountIsLockedOut_ReturnsLockedOut()
+    public async Task HandleAsync_ReturnsLockedOut_WhenAccountIsLockedOut()
     {
         _authenticationService
             .LoginAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())

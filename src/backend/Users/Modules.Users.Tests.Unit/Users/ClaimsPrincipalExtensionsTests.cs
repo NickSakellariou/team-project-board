@@ -18,7 +18,7 @@ public class ClaimsPrincipalExtensionsTests
     private const string UserIdClaimType = "userid";
 
     [Fact]
-    public void GetUserId_WithOurOwnClaim_ReturnsIt()
+    public void GetUserId_ReturnsIt_WithOurOwnClaim()
     {
         var principal = APrincipalWith(new Claim(UserIdClaimType, "user-1"));
 
@@ -26,7 +26,7 @@ public class ClaimsPrincipalExtensionsTests
     }
 
     [Fact]
-    public void GetUserId_WithOnlyTheRemappedClaim_FallsBackToIt()
+    public void GetUserId_FallsBackToIt_WithOnlyTheRemappedClaim()
     {
         // What a token carries once the JWT handler has rewritten `sub` into the long
         // WS-Federation URI. Without the fallback, every request would be unauthenticated.
@@ -36,7 +36,7 @@ public class ClaimsPrincipalExtensionsTests
     }
 
     [Fact]
-    public void GetUserId_WithBothClaims_PrefersOurOwn()
+    public void GetUserId_PrefersOurOwn_WithBothClaims()
     {
         var principal = APrincipalWith(
             new Claim(ClaimTypes.NameIdentifier, "remapped-id"),
@@ -48,7 +48,7 @@ public class ClaimsPrincipalExtensionsTests
     }
 
     [Fact]
-    public void GetUserId_WithNeitherClaim_ReturnsNull()
+    public void GetUserId_ReturnsNull_WithNeitherClaim()
     {
         var principal = APrincipalWith(new Claim(ClaimTypes.Email, "nick@example.com"));
 
@@ -56,13 +56,13 @@ public class ClaimsPrincipalExtensionsTests
     }
 
     [Fact]
-    public void GetUserId_ForAnAnonymousPrincipal_ReturnsNull()
+    public void GetUserId_ReturnsNull_ForAnAnonymousPrincipal()
     {
         Assert.Null(new ClaimsPrincipal().GetUserId());
     }
 
     [Fact]
-    public void GetUserId_WithNoPrincipal_Throws()
+    public void GetUserId_Throws_WithNoPrincipal()
     {
         Assert.Throws<ArgumentNullException>(() => ((ClaimsPrincipal)null!).GetUserId());
     }

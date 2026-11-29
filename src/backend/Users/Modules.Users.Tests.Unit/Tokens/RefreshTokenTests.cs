@@ -28,7 +28,7 @@ public class RefreshTokenTests
     };
 
     [Fact]
-    public void AFreshToken_WithMatchingClaims_IsAllowed()
+    public void CanBeRedeemedBy_ReturnsAllowed_ForAFreshTokenWithMatchingClaims()
     {
         var token = Redeemable();
 
@@ -36,7 +36,7 @@ public class RefreshTokenTests
     }
 
     [Fact]
-    public void ASpentToken_IsAReplay()
+    public void CanBeRedeemedBy_ReturnsReplayed_ForASpentToken()
     {
         var token = Redeemable();
         token.MarkUsed();
@@ -45,7 +45,7 @@ public class RefreshTokenTests
     }
 
     [Fact]
-    public void AnInvalidatedToken_IsRejected()
+    public void CanBeRedeemedBy_ReturnsInvalidated_ForAnInvalidatedToken()
     {
         var token = Redeemable();
         token.Invalidated = true;
@@ -54,7 +54,7 @@ public class RefreshTokenTests
     }
 
     [Fact]
-    public void AnExpiredToken_IsRejected()
+    public void CanBeRedeemedBy_ReturnsExpired_ForAnExpiredToken()
     {
         var token = Redeemable();
         token.ExpiryDateUtc = Now.AddSeconds(-1);
@@ -63,7 +63,7 @@ public class RefreshTokenTests
     }
 
     [Fact]
-    public void ATokenExpiringExactlyNow_IsRejected()
+    public void CanBeRedeemedBy_ReturnsExpired_WhenTheTokenExpiresExactlyNow()
     {
         // The boundary, stated once: expiry is inclusive, so a token does not get one last
         // tick of life. Nothing else in the codebase pins this down.
@@ -74,7 +74,7 @@ public class RefreshTokenTests
     }
 
     [Fact]
-    public void ATokenExpiringOneTickFromNow_IsStillAllowed()
+    public void CanBeRedeemedBy_ReturnsAllowed_WhenTheTokenExpiresOneTickFromNow()
     {
         var token = Redeemable();
         token.ExpiryDateUtc = Now.AddTicks(1);
@@ -83,7 +83,7 @@ public class RefreshTokenTests
     }
 
     [Fact]
-    public void ATokenPairedWithADifferentAccessToken_IsRejected()
+    public void CanBeRedeemedBy_ReturnsWrongAccessToken_ForATokenPairedWithADifferentAccessToken()
     {
         // The attack this stops: holding a valid refresh token from one session and an
         // access token from another, and splicing them together.
@@ -95,7 +95,7 @@ public class RefreshTokenTests
     }
 
     [Fact]
-    public void ATokenBelongingToAnotherUser_IsRejected()
+    public void CanBeRedeemedBy_ReturnsWrongUser_ForATokenBelongingToAnotherUser()
     {
         var token = Redeemable();
         token.UserId = "someone-else";
@@ -104,7 +104,7 @@ public class RefreshTokenTests
     }
 
     [Fact]
-    public void AReplayIsReportedAsAReplay_EvenWhenTheTokenIsAlsoExpiredAndInvalidated()
+    public void CanBeRedeemedBy_ReturnsReplayed_EvenWhenTheTokenIsAlsoExpiredAndInvalidated()
     {
         // Precedence matters: a replayed token is usually also expired or invalidated, and
         // reporting either of those instead would skip the response that protects the

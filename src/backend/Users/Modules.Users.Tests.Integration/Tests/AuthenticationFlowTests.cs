@@ -16,7 +16,7 @@ namespace Modules.Users.Tests.Integration.Tests;
 public class AuthenticationFlowTests(UsersApiFactory factory) : BaseApiTest(factory)
 {
     [Fact]
-    public async Task Register_WithValidRequest_CreatesTheUser()
+    public async Task Register_CreatesTheUser_WithValidRequest()
     {
         var response = await Client.PostAsJsonAsync(
             "/api/users/register",
@@ -34,7 +34,7 @@ public class AuthenticationFlowTests(UsersApiFactory factory) : BaseApiTest(fact
     }
 
     [Fact]
-    public async Task Register_WithADuplicateEmail_ReturnsConflict()
+    public async Task Register_ReturnsConflict_WithADuplicateEmail()
     {
         await RegisterAsync();
 
@@ -48,7 +48,7 @@ public class AuthenticationFlowTests(UsersApiFactory factory) : BaseApiTest(fact
     }
 
     [Fact]
-    public async Task Register_WithAWeakPassword_ReturnsBadRequest()
+    public async Task Register_ReturnsBadRequest_WithAWeakPassword()
     {
         var response = await Client.PostAsJsonAsync(
             "/api/users/register",
@@ -58,7 +58,7 @@ public class AuthenticationFlowTests(UsersApiFactory factory) : BaseApiTest(fact
     }
 
     [Fact]
-    public async Task Login_WithCorrectCredentials_ReturnsATokenPair()
+    public async Task Login_ReturnsATokenPair_WithCorrectCredentials()
     {
         await RegisterAsync();
 
@@ -70,7 +70,7 @@ public class AuthenticationFlowTests(UsersApiFactory factory) : BaseApiTest(fact
     }
 
     [Fact]
-    public async Task Login_WithTheWrongPassword_IsRejected()
+    public async Task Login_IsRejected_WithTheWrongPassword()
     {
         await RegisterAsync();
 
@@ -82,7 +82,7 @@ public class AuthenticationFlowTests(UsersApiFactory factory) : BaseApiTest(fact
     }
 
     [Fact]
-    public async Task Login_WithAnUnknownEmail_IsRejectedTheSameWay()
+    public async Task Login_IsRejectedTheSameWay_WithAnUnknownEmail()
     {
         // Deliberately indistinguishable from a wrong password, so the endpoint cannot be
         // used to discover which email addresses have accounts.
@@ -94,7 +94,7 @@ public class AuthenticationFlowTests(UsersApiFactory factory) : BaseApiTest(fact
     }
 
     [Fact]
-    public async Task GetCurrentUser_WithAValidToken_ReturnsTheCaller()
+    public async Task GetCurrentUser_ReturnsTheCaller_WithAValidToken()
     {
         var registered = await RegisterAsync();
         var tokens = await LoginAsync();
@@ -107,7 +107,7 @@ public class AuthenticationFlowTests(UsersApiFactory factory) : BaseApiTest(fact
     }
 
     [Fact]
-    public async Task GetCurrentUser_WithoutAToken_ReturnsUnauthorized()
+    public async Task GetCurrentUser_ReturnsUnauthorized_WithoutAToken()
     {
         var response = await Client.GetAsync(new Uri("/api/users/me", UriKind.Relative));
 
@@ -115,7 +115,7 @@ public class AuthenticationFlowTests(UsersApiFactory factory) : BaseApiTest(fact
     }
 
     [Fact]
-    public async Task GetCurrentUser_WithAGarbageToken_ReturnsUnauthorized()
+    public async Task GetCurrentUser_ReturnsUnauthorized_WithAGarbageToken()
     {
         Authenticate("not-a-real-jwt");
 
@@ -125,7 +125,7 @@ public class AuthenticationFlowTests(UsersApiFactory factory) : BaseApiTest(fact
     }
 
     [Fact]
-    public async Task Refresh_WithAValidPair_ReturnsNewTokens()
+    public async Task Refresh_ReturnsNewTokens_WithAValidPair()
     {
         await RegisterAsync();
         var tokens = await LoginAsync();
@@ -145,7 +145,7 @@ public class AuthenticationFlowTests(UsersApiFactory factory) : BaseApiTest(fact
     }
 
     [Fact]
-    public async Task Refresh_ReusingASpentRefreshToken_IsRejected()
+    public async Task Refresh_IsRejected_WhenReusingASpentRefreshToken()
     {
         await RegisterAsync();
         var tokens = await LoginAsync();
@@ -166,7 +166,7 @@ public class AuthenticationFlowTests(UsersApiFactory factory) : BaseApiTest(fact
     }
 
     [Fact]
-    public async Task Refresh_AfterAReplay_InvalidatesTheWholeChain()
+    public async Task Refresh_InvalidatesTheWholeChain_AfterAReplay()
     {
         await RegisterAsync();
         var tokens = await LoginAsync();

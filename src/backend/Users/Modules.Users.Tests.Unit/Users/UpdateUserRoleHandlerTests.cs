@@ -42,7 +42,7 @@ public class UpdateUserRoleHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_ForAnotherUser_ReturnsThemHoldingOnlyTheNewRole()
+    public async Task HandleAsync_ReturnsThemHoldingOnlyTheNewRole_ForAnotherUser()
     {
         GivenTheTargetExists(SystemRoles.User);
 
@@ -109,7 +109,7 @@ public class UpdateUserRoleHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenTheUserHoldsNoRoles_SkipsTheRemoval()
+    public async Task HandleAsync_SkipsTheRemoval_WhenTheUserHoldsNoRoles()
     {
         var user = GivenTheTargetExists();
 
@@ -125,7 +125,7 @@ public class UpdateUserRoleHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenRemovingTheOldRoleFails_DoesNotAddTheNewOne()
+    public async Task HandleAsync_DoesNotAddTheNewOne_WhenRemovingTheOldRoleFails()
     {
         var user = GivenTheTargetExists(SystemRoles.User);
         _userManager.RemoveFromRolesAsync(user, Arg.Any<IEnumerable<string>>())
@@ -144,7 +144,7 @@ public class UpdateUserRoleHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenAddingTheNewRoleFails_ReturnsRoleUpdateFailed()
+    public async Task HandleAsync_ReturnsRoleUpdateFailed_WhenAddingTheNewRoleFails()
     {
         var user = GivenTheTargetExists(SystemRoles.User);
         _userManager.AddToRoleAsync(user, Arg.Any<string>())
@@ -162,7 +162,7 @@ public class UpdateUserRoleHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenTheCallerIsTheTarget_ReturnsCannotChangeOwnRole()
+    public async Task HandleAsync_ReturnsCannotChangeOwnRole_WhenTheCallerIsTheTarget()
     {
         var result = await CreateHandler().HandleAsync(
             CallerId,
@@ -176,7 +176,7 @@ public class UpdateUserRoleHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenTheCallerIsTheTarget_ChangesNothing()
+    public async Task HandleAsync_ChangesNothing_WhenTheCallerIsTheTarget()
     {
         await CreateHandler().HandleAsync(
             CallerId,
@@ -192,7 +192,7 @@ public class UpdateUserRoleHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WithARoleThatDoesNotExist_ReturnsRoleNotFound()
+    public async Task HandleAsync_ReturnsRoleNotFound_WithARoleThatDoesNotExist()
     {
         _roleManager.RoleExistsAsync("Superuser").Returns(false);
 
@@ -210,7 +210,7 @@ public class UpdateUserRoleHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenTheUserDoesNotExist_ReturnsNotFound()
+    public async Task HandleAsync_ReturnsNotFound_WhenTheUserDoesNotExist()
     {
         _roleManager.RoleExistsAsync(Arg.Any<string>()).Returns(true);
         _userManager.FindByIdAsync("missing").Returns((User?)null);

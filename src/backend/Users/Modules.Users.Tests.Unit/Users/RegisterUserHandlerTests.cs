@@ -29,7 +29,7 @@ public class RegisterUserHandlerTests
         new("nick@example.com", "Password1", "Nick");
 
     [Fact]
-    public async Task HandleAsync_WithAValidRequest_ReturnsTheNewUser()
+    public async Task HandleAsync_ReturnsTheNewUser_WithAValidRequest()
     {
         _userManager.CreateAsync(Arg.Any<User>(), Arg.Any<string>()).Returns(IdentityResult.Success);
         _userManager.AddToRoleAsync(Arg.Any<User>(), Arg.Any<string>()).Returns(IdentityResult.Success);
@@ -43,7 +43,7 @@ public class RegisterUserHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_AlwaysGrantsTheDefaultRole_AndNothingElse()
+    public async Task HandleAsync_GrantsOnlyTheDefaultRole()
     {
         _userManager.CreateAsync(Arg.Any<User>(), Arg.Any<string>()).Returns(IdentityResult.Success);
         _userManager.AddToRoleAsync(Arg.Any<User>(), Arg.Any<string>()).Returns(IdentityResult.Success);
@@ -74,7 +74,7 @@ public class RegisterUserHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_PassesThePasswordToIdentity_RatherThanStoringIt()
+    public async Task HandleAsync_PassesThePasswordToIdentityRatherThanStoringIt()
     {
         User? created = null;
         _userManager.CreateAsync(Arg.Do<User>(user => created = user), "Password1")
@@ -91,7 +91,7 @@ public class RegisterUserHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenIdentityRejectsTheAccount_ReturnsRegistrationFailed()
+    public async Task HandleAsync_ReturnsRegistrationFailed_WhenIdentityRejectsTheAccount()
     {
         _userManager.CreateAsync(Arg.Any<User>(), Arg.Any<string>())
             .Returns(IdentitySubstitutes.Failed("DuplicateEmail", "Email 'nick@example.com' is already taken."));
@@ -106,7 +106,7 @@ public class RegisterUserHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenTheAccountIsRejected_DoesNotAssignARole()
+    public async Task HandleAsync_DoesNotAssignARole_WhenTheAccountIsRejected()
     {
         _userManager.CreateAsync(Arg.Any<User>(), Arg.Any<string>())
             .Returns(IdentitySubstitutes.Failed("PasswordTooShort", "Password is too short."));
@@ -117,7 +117,7 @@ public class RegisterUserHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenTheDefaultRoleCannotBeAssigned_RollsBackTheAccount()
+    public async Task HandleAsync_RollsBackTheAccount_WhenTheDefaultRoleCannotBeAssigned()
     {
         User? created = null;
         _userManager.CreateAsync(Arg.Do<User>(user => created = user), Arg.Any<string>())

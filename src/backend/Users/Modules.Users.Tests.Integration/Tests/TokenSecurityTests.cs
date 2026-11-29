@@ -29,7 +29,7 @@ namespace Modules.Users.Tests.Integration.Tests;
 public class TokenSecurityTests(UsersApiFactory factory) : BaseApiTest(factory)
 {
     [Fact]
-    public async Task Refresh_WithAnAccessTokenReSignedWithADifferentAlgorithm_IsRejected()
+    public async Task Refresh_IsRejected_WithAnAccessTokenReSignedWithADifferentAlgorithm()
     {
         var tokens = await RegisterAndLoginAsync();
 
@@ -51,7 +51,7 @@ public class TokenSecurityTests(UsersApiFactory factory) : BaseApiTest(factory)
     }
 
     [Fact]
-    public async Task Refresh_WithAnAccessTokenSignedByADifferentKey_IsRejected()
+    public async Task Refresh_IsRejected_WithAnAccessTokenSignedByADifferentKey()
     {
         var tokens = await RegisterAndLoginAsync();
 
@@ -71,7 +71,7 @@ public class TokenSecurityTests(UsersApiFactory factory) : BaseApiTest(factory)
     }
 
     [Fact]
-    public async Task Refresh_WithAnUnsignedAccessToken_IsRejected()
+    public async Task Refresh_IsRejected_WithAnUnsignedAccessToken()
     {
         var tokens = await RegisterAndLoginAsync();
 
@@ -92,7 +92,7 @@ public class TokenSecurityTests(UsersApiFactory factory) : BaseApiTest(factory)
     }
 
     [Fact]
-    public async Task Refresh_WithAForgedAccessToken_DoesNotSpendTheRefreshToken()
+    public async Task Refresh_DoesNotSpendTheRefreshToken_WithAForgedAccessToken()
     {
         var tokens = await RegisterAndLoginAsync();
         var forged = ReSign(tokens.AccessToken, UsersApiFactory.SigningKey, SecurityAlgorithms.HmacSha384);
@@ -114,7 +114,7 @@ public class TokenSecurityTests(UsersApiFactory factory) : BaseApiTest(factory)
     }
 
     [Fact]
-    public async Task ProtectedEndpoints_RejectAnAccessTokenSignedByADifferentKey()
+    public async Task ProtectedEndpoints_ReturnUnauthorized_WithAnAccessTokenSignedByADifferentKey()
     {
         var tokens = await RegisterAndLoginAsync();
         var forged = ReSign(

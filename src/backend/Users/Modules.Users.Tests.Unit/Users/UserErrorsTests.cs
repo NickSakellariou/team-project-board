@@ -137,7 +137,7 @@ public class UserErrorsTests
     }
 
     [Fact]
-    public void AnIdentityFailure_WithNoErrors_ProducesAnEmptyMessage()
+    public void UpdateFailed_ProducesAnEmptyMessage_WithNoIdentityErrors()
     {
         // Identity can report a failure with an empty error collection. The catalogue must
         // still produce a well-formed Error rather than throw, because the handler has

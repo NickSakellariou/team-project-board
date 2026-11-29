@@ -26,7 +26,7 @@ public class DeleteUserHandlerTests
         new(_userManager, NullLogger<DeleteUserHandler>.Instance);
 
     [Fact]
-    public async Task HandleAsync_WithAnotherUser_DeletesThem()
+    public async Task HandleAsync_DeletesThem_WithAnotherUser()
     {
         var user = IdentitySubstitutes.AUser("user-2");
         _userManager.FindByIdAsync("user-2").Returns(user);
@@ -39,7 +39,7 @@ public class DeleteUserHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenTheCallerIsTheTarget_ReturnsCannotDeleteSelf()
+    public async Task HandleAsync_ReturnsCannotDeleteSelf_WhenTheCallerIsTheTarget()
     {
         var result = await CreateHandler().HandleAsync(CallerId, CallerId, CancellationToken.None);
 
@@ -49,7 +49,7 @@ public class DeleteUserHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenTheCallerIsTheTarget_DoesNotTouchTheDatabase()
+    public async Task HandleAsync_DoesNotTouchTheDatabase_WhenTheCallerIsTheTarget()
     {
         await CreateHandler().HandleAsync(CallerId, CallerId, CancellationToken.None);
 
@@ -61,7 +61,7 @@ public class DeleteUserHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenTheUserDoesNotExist_ReturnsNotFound()
+    public async Task HandleAsync_ReturnsNotFound_WhenTheUserDoesNotExist()
     {
         _userManager.FindByIdAsync("missing").Returns((User?)null);
 
@@ -74,7 +74,7 @@ public class DeleteUserHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenIdentityRefusesTheDelete_ReturnsDeleteFailed()
+    public async Task HandleAsync_ReturnsDeleteFailed_WhenIdentityRefusesTheDelete()
     {
         var user = IdentitySubstitutes.AUser("user-2");
         _userManager.FindByIdAsync("user-2").Returns(user);

@@ -23,7 +23,7 @@ public class GetCurrentUserHandlerTests
     private GetCurrentUserHandler CreateHandler() => new(_userManager);
 
     [Fact]
-    public async Task HandleAsync_ForAnExistingUser_ReturnsTheirProfileAndRoles()
+    public async Task HandleAsync_ReturnsTheirProfileAndRoles_ForAnExistingUser()
     {
         var user = IdentitySubstitutes.AUser("user-1", "Nick");
         _userManager.FindByIdAsync("user-1").Returns(user);
@@ -38,7 +38,7 @@ public class GetCurrentUserHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_ReadsTheStore_RatherThanTrustingTheToken()
+    public async Task HandleAsync_ReadsTheStoreRatherThanTrustingTheToken()
     {
         var user = IdentitySubstitutes.AUser("user-1", "Renamed Since The Token Was Issued");
         _userManager.FindByIdAsync("user-1").Returns(user);
@@ -53,7 +53,7 @@ public class GetCurrentUserHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenTheAccountHasBeenDeleted_ReturnsNotFound()
+    public async Task HandleAsync_ReturnsNotFound_WhenTheAccountHasBeenDeleted()
     {
         _userManager.FindByIdAsync("user-1").Returns((User?)null);
 
@@ -76,7 +76,7 @@ public class GetUserByIdHandlerTests
     private GetUserByIdHandler CreateHandler() => new(_userManager);
 
     [Fact]
-    public async Task HandleAsync_ForAnExistingUser_ReturnsTheirProfileAndRoles()
+    public async Task HandleAsync_ReturnsTheirProfileAndRoles_ForAnExistingUser()
     {
         var user = IdentitySubstitutes.AUser("user-2", "Someone Else");
         _userManager.FindByIdAsync("user-2").Returns(user);
@@ -91,7 +91,7 @@ public class GetUserByIdHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_ForAnUnknownId_ReturnsNotFound()
+    public async Task HandleAsync_ReturnsNotFound_ForAnUnknownId()
     {
         _userManager.FindByIdAsync("missing").Returns((User?)null);
 

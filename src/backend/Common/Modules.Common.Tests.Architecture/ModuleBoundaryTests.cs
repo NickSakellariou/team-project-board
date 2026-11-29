@@ -35,7 +35,7 @@ public class ModuleBoundaryTests
     /// docs/adr/0008-identity-and-jwt.md — an accepted exception, not an oversight.
     /// </remarks>
     [Fact]
-    public void UsersDomain_ShouldNotDependOn_InfrastructureOrFeatures()
+    public void UsersDomain_ShouldNotDependOnInfrastructureOrFeatures()
     {
         var result = Types.InAssembly(ModuleAssemblies.UsersDomain)
             .Should()
@@ -60,7 +60,7 @@ public class ModuleBoundaryTests
     /// and it would go quietly, because everything would still compile.
     /// </remarks>
     [Fact]
-    public void UsersPublicApi_ShouldNotDependOn_TheRestOfItsModule()
+    public void UsersPublicApi_ShouldNotDependOnTheRestOfItsModule()
     {
         var result = Types.InAssembly(ModuleAssemblies.UsersPublicApi)
             .Should()
@@ -83,7 +83,7 @@ public class ModuleBoundaryTests
     /// exactly when the rule starts being tempting to break.
     /// </remarks>
     [Fact]
-    public void UsersModule_ShouldNotDependOn_OtherModulesInternals()
+    public void UsersModule_ShouldNotDependOnOtherModulesInternals()
     {
         string[] otherModuleInternals =
         [
@@ -104,7 +104,7 @@ public class ModuleBoundaryTests
     /// Nothing outside the Users module may reference its internals.
     /// </summary>
     [Fact]
-    public void CommonProjects_ShouldNotDependOn_AnyModule()
+    public void CommonProjects_ShouldNotDependOnAnyModule()
     {
         var result = Types.InAssembly(ModuleAssemblies.CommonDomain)
             .Should()
@@ -118,7 +118,7 @@ public class ModuleBoundaryTests
     /// The PublicApi contracts must be public, or no other module could use them.
     /// </summary>
     [Fact]
-    public void UsersPublicApi_Types_ShouldBePublic()
+    public void UsersPublicApiTypes_ShouldBePublic()
     {
         var result = Types.InAssembly(ModuleAssemblies.UsersPublicApi)
             .That()

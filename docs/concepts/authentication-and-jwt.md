@@ -164,7 +164,7 @@ The server cannot tell which party is legitimate. So it assumes the worst and in
 **every** refresh token for that user (`InvalidateAllTokensForUserAsync`). Both parties are
 logged out. The real user signs in again, mildly annoyed; the attacker's access is over.
 
-That is the right trade, and `Refresh_AfterAReplay_InvalidatesTheWholeChain` in the
+That is the right trade, and `Refresh_InvalidatesTheWholeChain_AfterAReplay` in the
 integration tests pins the behaviour.
 
 ### Refreshing with an expired token

@@ -27,7 +27,7 @@ namespace Modules.Users.Tests.Integration.Tests;
 public class AuditingTests(UsersApiFactory factory) : BaseApiTest(factory)
 {
     [Fact]
-    public async Task ANewlyInsertedRow_IsStampedAsCreatedAndNotUpdated()
+    public async Task SaveChanges_StampsCreatedButNotUpdated_WhenARowIsInserted()
     {
         var user = await RegisterAsync();
         await LoginAsync();
@@ -41,7 +41,7 @@ public class AuditingTests(UsersApiFactory factory) : BaseApiTest(factory)
     }
 
     [Fact]
-    public async Task AnUpdatedRow_IsStamped_WithoutLosingItsCreationTime()
+    public async Task SaveChanges_StampsUpdatedAndKeepsCreated_WhenARowIsUpdated()
     {
         var user = await RegisterAsync();
         var tokens = await LoginAsync();
@@ -68,7 +68,7 @@ public class AuditingTests(UsersApiFactory factory) : BaseApiTest(factory)
     }
 
     [Fact]
-    public async Task TimestampsAreStoredInUtc()
+    public async Task SaveChanges_StoresTimestampsInUtc()
     {
         var user = await RegisterAsync();
         await LoginAsync();
