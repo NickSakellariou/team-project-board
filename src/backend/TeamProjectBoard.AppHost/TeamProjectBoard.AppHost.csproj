@@ -1,4 +1,4 @@
-<Project Sdk="Aspire.AppHost.Sdk/13.4.6">
+<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
@@ -10,6 +10,12 @@
              generated code does not satisfy our documentation and analysis rules. -->
         <GenerateDocumentationFile>false</GenerateDocumentationFile>
         <AnalysisMode>Recommended</AnalysisMode>
+
+        <!-- Why ASPIRE010 is suppressed: since Aspire 13.6 the AppHost warns when it runs
+             without the Aspire CLI bundle. We start it with plain `dotnet run` and use none
+             of the features the bundle adds, so opting in would change how the AppHost
+             launches for no gain. Revisit if we adopt the `aspire` CLI. -->
+        <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
     </PropertyGroup>
 
     <ItemGroup>

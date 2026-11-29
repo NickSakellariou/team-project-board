@@ -114,7 +114,7 @@ Other notes cover the [modular monolith](docs/concepts/modular-monolith.md),
 [testing](docs/concepts/testing-strategy.md).
 
 **[docs/adr/](docs/adr/)** records *why each choice was made over the alternatives*, and —
-the part that matters — what each one costs. Twelve decisions so far.
+the part that matters — what each one costs. Eleven decisions so far.
 
 **[docs/log-event-ids.md](docs/log-event-ids.md)** is the reference for the log catalogues:
 which event id range each layer owns, and what every allocated id means.
