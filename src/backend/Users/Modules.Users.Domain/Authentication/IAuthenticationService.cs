@@ -6,17 +6,7 @@ namespace Modules.Users.Domain.Authentication;
 /// Issues and renews the token pair a client authenticates with.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Declared in the Domain but implemented in Infrastructure. That inversion is the point
-/// of Clean Architecture: the handlers depend on this interface, which knows only about
-/// "log in" and "refresh", while everything about JWT signing, key material and
-/// database-backed refresh tokens stays behind it.
-/// </para>
-/// <para>
-/// The practical payoff is testability — a handler test substitutes this interface and
-/// never touches cryptography — and replaceability: moving to an external identity
-/// provider changes the implementation, not a single handler.
-/// </para>
+/// Declared in Domain, implemented in Infrastructure, so handlers never see JWT details.
 /// </remarks>
 public interface IAuthenticationService
 {

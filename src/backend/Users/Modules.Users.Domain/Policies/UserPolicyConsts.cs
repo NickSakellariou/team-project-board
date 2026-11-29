@@ -4,18 +4,8 @@ namespace Modules.Users.Domain.Policies;
 /// The permissions the Users module defines.
 /// </summary>
 /// <remarks>
-/// <para>
-/// These are <b>claims</b>, not roles, and endpoints are guarded by the claim rather than
-/// by "is this user an Admin". The difference matters: <c>RequireRole("Admin")</c> hard-codes
-/// today's org chart into the endpoint, so introducing a "Support" role that may read users
-/// but not delete them means editing every endpoint. With claims, the endpoint states the
-/// permission it needs and the roles that carry it are configuration.
-/// </para>
-/// <para>
-/// The names are colon-separated (<c>users:read</c>) so permissions from different modules
-/// cannot collide — Boards will define <c>boards:read</c>.
-/// See docs/concepts/authentication-and-jwt.md.
-/// </para>
+/// Claims, not roles, so which roles carry them is configuration. Prefixed per module
+/// (<c>users:</c>) so they can't collide. See ADR-0009.
 /// </remarks>
 public static class UserPolicyConsts
 {

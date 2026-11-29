@@ -1,0 +1,6 @@
+### Who am I. Expect 200 with your own record; the id comes from the token, not the URL.
+GET {{host}}/api/users/me
+Authorization: Bearer {{token}}
+
+### Without a token. Expect 401.
+GET {{host}}/api/users/me

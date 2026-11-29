@@ -32,9 +32,9 @@ Decisions are documented as you go: see `docs/adr/` for decision records and
 ```
 src/backend/
   Common/
-    Modules.Common.Domain/          Result<T>, Error, IHandler, IAuditableEntity
-    Modules.Common.Application/     handler registration, validation helpers
-    Modules.Common.API/             IApiEndpoint, ToProblem(), GlobalExceptionHandler, Swagger
+    Modules.Common.Domain/          Result<T>, Error, IHandler, IEventHandler<T>, IAuditableEntity
+    Modules.Common.Application/     handler and event-handler registration, EventPublisher
+    Modules.Common.API/             IApiEndpoint, ToProblem(), GetUserId(), ModuleTracingMiddleware, Swagger
     Modules.Common.Infrastructure/  JWT, IPolicyFactory, AuditableInterceptor, OpenTelemetry
     Modules.Common.Tests.Architecture/
     Modules.Common.Tests.Unit/
@@ -45,6 +45,7 @@ src/backend/
     Modules.Users.PublicApi/
     Modules.Users.Tests.Unit/
     Modules.Users.Tests.Integration/
+  Projects/                         same four projects + two test projects
   TeamProjectBoard.Host/            Program.cs, seeding, log catalogue, .http files
   TeamProjectBoard.Host.Tests.Unit/ the Host's tests that need no database
   TeamProjectBoard.AppHost/         Aspire orchestration
@@ -67,19 +68,34 @@ Host           → every module's Features, Common.*, ServiceDefaults
 The PublicApi rule is the load-bearing one: every module may reference it, so anything
 reachable from it is reachable by all of them.
 
-## File naming
+## Module layout
+
+The layout follows the modular-monolith template the solution grew from. Paths are relative
+to the module folder.
 
 ```
-Features/<Area>/<UseCase>/<UseCase>.Endpoint.cs     request record + IApiEndpoint
-Features/<Area>/<UseCase>/<UseCase>.Handler.cs      I<UseCase>Handler + sealed handler
-Features/<Area>/<UseCase>/<UseCase>.Validator.cs    FluentValidation rules
-Features/<Area>/Shared/Routes/RouteConsts.cs
-Domain/Errors/<Module>Errors.cs                    every failure the module can return
-Domain/Logging/<Module>Logs.cs                     every log event the module can emit
+Modules.<M>.Domain/
+  Entities/, Enums/                    the aggregate and its parts
+  Errors/<M>Errors.cs                  every failure the module can return
+  Logging/<M>Logs.cs                   every log event the module can emit
+Modules.<M>.Features/
+  Features/<UseCase>/<UseCase>.Endpoint.cs    request record + IApiEndpoint
+                     <UseCase>.Handler.cs     I<UseCase>Handler + sealed handler
+                     <UseCase>.Validator.cs   FluentValidation rules
+                     <UseCase>.Mapping.cs     manual mapping only this slice uses
+  Features/Shared/Routes|Responses|Requests/  what several slices share
+  InternalApi/<M>ModuleApi.cs          the PublicApi facade; Decorators/ adds tracing
+  Tracing/<M>ActivitySource.cs
+  DependencyInjection.cs               Add<M>Module
+Modules.<M>.Tests.Unit/                Entities/, Errors/, Logging/, Features/<UseCase>/
+Modules.<M>.Tests.Integration/         Tests/<UseCase>/<UseCase>Tests.cs, Contracts/Requests|Responses/
+TeamProjectBoard.Host/api_requests/<M>/<UseCase>.http
 ```
 
 Several types share a slice file on purpose. MA0048 (file name must match type name) is
-disabled for Features projects for exactly this reason.
+disabled for Features projects for exactly this reason. A folder named after a use case
+becomes a namespace, so `Tests/RefreshToken/` shadows the `RefreshToken` entity in sibling
+namespaces; alias the type where that bites (see `AuditingTests`).
 
 ## Code conventions
 
@@ -98,7 +114,16 @@ disabled for Features projects for exactly this reason.
 - `RouteConsts` for centralised routes
 - One FluentValidation validator per use case
 - `IPolicyFactory` so each module declares its own authorization policies
-- `IUserModuleApi`-style PublicApi contracts for cross-module calls
+- Project-level access checked in handlers via `LoadForMemberAsync` / `LoadForOwnerAsync`,
+  never by loading a project directly (ADR-0012). Outsiders get 404, members 403
+- `IUserModuleApi`-style PublicApi contracts for cross-module calls. The `*ModuleApi`
+  implementation is a facade: each method calls a handler-only slice (no endpoint), so the
+  database stays in handlers. `ConventionTests.ModuleApis_ShouldNotUseTheDatabase` enforces it
+- Events for "something happened, whoever cares should react": the event record lives in
+  the publisher's `PublicApi/Events/`, the subscriber's `IEventHandler<T>` in its own slice.
+  `EventPublisher` runs handlers one at a time in the request's scope; nothing is durable
+- Per-module tracing: an `ActivitySource`, `ModuleTracingMiddleware` and a traced
+  `*ModuleApi` decorator; the Host passes each `ActivitySourceName` to `AddCoreInfrastructure`
 - EF Core `DbContext` directly in handlers
 - One `[LoggerMessage]` log catalogue per project that logs, each event with a permanent
   event id — `CA1848` is an error, so a bare `logger.LogInformation(...)` will not compile.
@@ -127,6 +152,9 @@ Documentation is a deliverable here, not an afterthought.
   `[SuppressMessage(..., Justification = "...")]`, a `#pragma` with a comment, or an entry
   in `.editorconfig` explaining the decision.
 - Comment the *why*, never the *what*.
+- **Keep every comment short.** A `<summary>` is one sentence; `<remarks>`, `// Why:` and
+  suppression reasons are one or two lines. Background that needs a paragraph belongs in
+  `docs/concepts/`; link to it rather than retell it in the code.
 
 ## Testing
 
@@ -134,21 +162,27 @@ Documentation is a deliverable here, not an afterthought.
 - **NSubstitute** for substitutes (not Moq)
 - Testcontainers + Respawn for integration tests against real Postgres
 - NetArchTest for architecture tests
-- Naming: `[Method]_[Scenario]_[ExpectedResult]`
+- Naming: `Action_Result_Condition`, e.g. `HandleAsync_ReturnsNotFound_WhenTheUserDoesNotExist`.
+  The condition opens with `When`/`With`/`For`/`As`/…; omit it only when the behaviour is
+  unconditional (`HandleAsync_PassesTheCancellationTokenThrough`). `TestNamingTests`
+  enforces the shape; the full rule is in `docs/concepts/testing-strategy.md#naming`
 - Verify a new architecture rule by breaking it once, then reverting
 
 ## DI registration
 
 - One entry point per module: `Add<Module>Module(services, configuration)`
 - `RegisterHandlersFromAssemblyContaining` — scans for `IHandler`, registers scoped
+- `RegisterEventHandlersFromAssemblyContaining` — scans for `IEventHandler<T>`, adds the publisher once
 - `RegisterApiEndpointsFromAssemblyContaining` — scans for `IApiEndpoint`
+- An `IModuleMiddlewareConfigurator` per module adds its middleware; the Host calls
+  `UseModuleMiddlewares()` once
 - `AddValidatorsFromAssembly(..., includeInternalTypes: true)`
 - Extension methods on `IServiceCollection` use the
   `Microsoft.Extensions.DependencyInjection` namespace so they appear without an extra using
 
 ## Database
 
-- One database, one schema per module (`users`, later `projects`, `boards`)
+- One database, one schema per module (`users`, `projects`, later `boards`)
 - One `DbContext` and one `migration_history` table per module, inside its own schema
 - **No foreign keys across schemas** — a cross-module reference is a plain id
 - Migrations are generated, never hand-edited, and excluded from analyzer rules
@@ -159,6 +193,11 @@ dotnet ef migrations add <Name> \
   --startup-project TeamProjectBoard.Host \
   --output-dir Database/Migrations
 ```
+
+The tool builds the Host, which throws without a connection string and signing key. If no
+user secrets supply them, set `ConnectionStrings__teamprojectboard` and
+`AuthConfiguration__Key`/`__Issuer`/`__Audience` in the environment; any values do, as
+nothing connects.
 
 ## Running
 

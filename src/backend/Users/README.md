@@ -23,10 +23,10 @@ Owns accounts, system roles and authentication. The only module that depends on 
 |---|---|
 | `Modules.Users.Domain` | `User`, `Role`, `RefreshToken`, `UserErrors`, `UserLogs`, `UserPolicyConsts`, `IAuthenticationService` |
 | `Modules.Users.Infrastructure` | `UsersDbContext`, EF mappings, migrations, `AuthenticationService`, `UsersPolicyFactory` |
-| `Modules.Users.Features` | The vertical slices, `UserModuleApi`, `AddUsersModule` |
-| `Modules.Users.PublicApi` | `IUserModuleApi` and `UserSummary` — the only things other modules may use |
-| `Modules.Users.Tests.Unit` | Handler and validator tests |
-| `Modules.Users.Tests.Integration` | Full HTTP tests against a real Postgres |
+| `Modules.Users.Features` | The slices in `Features/<UseCase>/`, `UserModuleApi`, `AddUsersModule` |
+| `Modules.Users.PublicApi` | `IUserModuleApi`, `UserSummary` and `UserDeletedEvent` — the only things other modules may use |
+| `Modules.Users.Tests.Unit` | Entity, handler, validator, error and log-event tests |
+| `Modules.Users.Tests.Integration` | One test class per use case, plus token security and auditing, over HTTP against a real Postgres |
 
 ## Endpoints
 
@@ -55,8 +55,19 @@ public interface IUserModuleApi
 }
 ```
 
-That is the whole surface. `UserSummary` is `(Id, Email, DisplayName)` — no password hash,
-no lockout state, no audit fields.
+`UserSummary` is `(Id, Email, DisplayName)` — no password hash, no lockout state, no audit
+fields. Each method is a handler-only slice (`Features/UserExists/`, `Features/GetUsers/`)
+behind the `UserModuleApi` facade.
+
+The module also publishes one event, after an account is deleted:
+
+```csharp
+public sealed record UserDeletedEvent(string UserId);
+```
+
+Any module that stores user ids subscribes with an `IEventHandler<UserDeletedEvent>`; today
+that is Projects, which removes the user's memberships. It is the compensation for having
+no foreign key across schemas.
 
 `GetUsersAsync` takes a collection rather than a single id because the real question is
 "who are the twelve members of this board?", and a single-id method would be called in a

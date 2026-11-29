@@ -47,9 +47,7 @@ public static class CommonInfrastructureDependencyInjection
     {
         services.AddOptions<AuthConfiguration>()
             .Bind(configuration.GetSection(nameof(AuthConfiguration)))
-            // Why ValidateOnStart: without it a missing signing key surfaces as a
-            // confusing 500 on the first login attempt. With it, the app refuses to start
-            // and says exactly what is missing.
+            // Why: a missing key fails startup instead of the first login.
             .Validate(auth => !string.IsNullOrWhiteSpace(auth.Key), "AuthConfiguration:Key must be configured.")
             .Validate(auth => !string.IsNullOrWhiteSpace(auth.Issuer), "AuthConfiguration:Issuer must be configured.")
             .Validate(auth => !string.IsNullOrWhiteSpace(auth.Audience), "AuthConfiguration:Audience must be configured.")
@@ -58,15 +56,7 @@ public static class CommonInfrastructureDependencyInjection
         var signingKey = configuration["AuthConfiguration:Key"]
                          ?? throw new InvalidOperationException("AuthConfiguration:Key is not configured.");
 
-        // These parameters are the entire contract for trusting an incoming token. Each
-        // check matters:
-        //   IssuerSigningKey  - proves the token was minted by us and not altered since
-        //   Issuer / Audience - stops a validly signed token from another system being
-        //                       replayed here (relevant when one key is shared)
-        //   Lifetime          - enforces expiry, which is what makes short-lived tokens
-        //                       worth anything
-        // ClockSkew defaults to five minutes of leniency; five seconds is plenty when
-        // client and server both use NTP, and it keeps the revocation window honest.
+        // Why a 5s ClockSkew: the 5-minute default stretches every token's lifetime.
         var tokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuerSigningKey = true,
@@ -79,8 +69,7 @@ public static class CommonInfrastructureDependencyInjection
             ClockSkew = TimeSpan.FromSeconds(5)
         };
 
-        // Registered as a singleton because the refresh-token flow needs to validate an
-        // *expired* access token with the same rules, minus the lifetime check.
+        // Shared with the refresh flow, which clones it without the lifetime check.
         services.AddSingleton(tokenValidationParameters);
 
         services
@@ -113,9 +102,7 @@ public static class CommonInfrastructureDependencyInjection
                 tracing
                     .AddAspNetCoreInstrumentation()
                     .AddHttpClientInstrumentation()
-                    // Why: without Npgsql instrumentation a trace shows "this request took
-                    // 800ms" but not that 780ms of it was one query. Database spans are
-                    // usually where the answer is.
+                    // Puts each SQL query in the trace.
                     .AddNpgsql();
 
                 if (activitySourceNames.Length > 0)

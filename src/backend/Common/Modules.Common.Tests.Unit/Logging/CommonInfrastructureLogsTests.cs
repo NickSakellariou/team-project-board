@@ -25,7 +25,7 @@ public class CommonInfrastructureLogsTests
         Assert.Equal("Registered 4 authorization policies for module Users", record.Message);
     }
 
-    /// <summary>Every event in the catalogue is pinned by a test above.</summary>
+    /// <summary>Every event in the catalogue has a test above, found by its <c>&lt;EventName&gt;_</c> prefix.</summary>
     [Fact]
     public void EveryEvent_HasATest()
     {

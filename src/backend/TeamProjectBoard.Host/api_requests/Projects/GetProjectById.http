@@ -1,0 +1,8 @@
+### As a member. Expect 200.
+GET {{host}}/api/projects/{{projectId}}
+Authorization: Bearer {{token}}
+
+### As anyone who is not a member, the admin included. Expect 404, not 403: outsiders
+### can't discover which project ids exist (ADR-0012).
+GET {{host}}/api/projects/{{projectId}}
+Authorization: Bearer {{adminToken}}

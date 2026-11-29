@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Identity;
-using Modules.Users.Domain.Users;
+using Modules.Users.Domain.Entities;
 using NSubstitute;
 
 namespace Modules.Users.Tests.Unit.Configuration;
@@ -8,19 +8,8 @@ namespace Modules.Users.Tests.Unit.Configuration;
 /// Builds substitutes for ASP.NET Core Identity's managers.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <see cref="UserManager{TUser}"/> and <see cref="RoleManager{TRole}"/> are classes
-/// rather than interfaces, so NSubstitute has to call a real constructor before it can
-/// intercept anything. Only the store argument is supplied; the rest are unused by the
-/// methods the handlers call, and Identity's constructors accept null for every one of
-/// them.
-/// </para>
-/// <para>
-/// This works at all because the methods under test — <c>FindByIdAsync</c>,
-/// <c>CreateAsync</c>, <c>GetRolesAsync</c> and the rest — are virtual. Substituting a
-/// manager is the one concession these tests make to Identity being a framework: the
-/// alternative is a database, which is what the integration suite is for.
-/// </para>
+/// The managers are classes, so a real constructor runs; only the store is needed, the rest
+/// accept null. Works because the methods used are virtual.
 /// </remarks>
 internal static class IdentitySubstitutes
 {

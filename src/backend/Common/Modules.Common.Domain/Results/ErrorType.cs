@@ -4,11 +4,7 @@ namespace Modules.Common.Domain.Results;
 /// The category of an <see cref="Error"/>.
 /// </summary>
 /// <remarks>
-/// The domain deliberately does not know about HTTP. It classifies failures in its own
-/// vocabulary, and a single place in the API layer
-/// (<c>EndpointResultsExtensions.ToProblem</c>) translates each category to a status code.
-/// That way a handler can be reused behind a SignalR hub or a background job without
-/// dragging status codes along with it.
+/// Deliberately not HTTP; <c>EndpointResultsExtensions.ToProblem</c> maps it to status codes.
 /// </remarks>
 public enum ErrorType
 {

@@ -1,0 +1,3 @@
+### As a member. Expect 200: owners first, then by name, with names from the Users module.
+GET {{host}}/api/projects/{{projectId}}/members
+Authorization: Bearer {{token}}

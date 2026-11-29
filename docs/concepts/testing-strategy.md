@@ -7,7 +7,7 @@ The least familiar and, for a modular monolith, arguably the highest value per l
 
 ```csharp
 [Fact]
-public void UsersPublicApi_ShouldNotDependOn_TheRestOfItsModule()
+public void UsersPublicApi_ShouldNotDependOnTheRestOfItsModule()
 {
     var result = Types.InAssembly(ModuleAssemblies.UsersPublicApi)
         .Should()
@@ -34,7 +34,7 @@ the boundary was deliberately broken — a `PublicApi` type returning a `Domain`
 the suite was checked:
 
 ```
-Failed  ModuleBoundaryTests.UsersPublicApi_ShouldNotDependOn_TheRestOfItsModule
+Failed  ModuleBoundaryTests.UsersPublicApi_ShouldNotDependOnTheRestOfItsModule
    Offending types: Modules.Users.PublicApi.BoundaryProbe
 ```
 
@@ -207,15 +207,35 @@ application rejects the token.
 
 ## Naming
 
-`[Method]_[Scenario]_[ExpectedResult]`:
+`Action_Result_Condition`, read as a sentence: *the action* gives *the result* *under the
+condition*.
+
+| Part | What it is | Examples |
+|---|---|---|
+| **Action** | The thing under test: a method, an endpoint, or the set of types a convention test checks | `HandleAsync`, `Refresh`, `CanBeRedeemedBy`, `Handlers` |
+| **Result** | What happens | `ReturnsNotFound`, `IsRejected`, `Throws`, `ShouldBeSealed` |
+| **Condition** | When it happens, opening with `When`, `With`, `Without`, `For`, `As`, `After`, `Before`, `At`, `Past`, `From`, `If`, `Once`, `Even`, `Unless`, `While`, `During`, `On` or `In` | `WhenTheUserDoesNotExist`, `AsAnOrdinaryUser` |
 
 ```
-HandleAsync_WithWrongPassword_ReturnsInvalidCredentials
-Refresh_ReusingASpentRefreshToken_IsRejected
+HandleAsync_ReturnsInvalidCredentials_WithWrongPassword
+Refresh_IsRejected_WhenReusingASpentRefreshToken
+CanBeRedeemedBy_ReturnsExpired_ForAnExpiredToken
 ```
 
-The failure output should say what broke without opening the file. Analyzer rule CA1707
-objects to the underscores and is disabled for test projects.
+When the behaviour holds unconditionally, drop the condition and stop at `Action_Result`:
+`HandleAsync_PassesTheCancellationTokenThrough`, `Handlers_ShouldBeSealed`. Don't invent a
+condition to fill the slot.
+
+Log-catalogue tests keep the event name as the action (`UserSignedIn_IsEvent10003`), since
+each catalogue's `EveryEvent_HasATest` looks for a test starting `<EventName>_`.
+
+Putting the result before the condition means a list of failures groups by what broke:
+every `HandleAsync_ReturnsNotFound_…` sits together, whatever triggered it.
+
+`TestNamingTests` in the architecture suite checks the shape: two or three PascalCase
+parts, the second never opening like a condition, the third always doing so. It can't tell
+whether the action really is the thing under test, so review still covers that. Analyzer
+rule CA1707 objects to the underscores and is disabled for test projects.
 
 ## Running them
 

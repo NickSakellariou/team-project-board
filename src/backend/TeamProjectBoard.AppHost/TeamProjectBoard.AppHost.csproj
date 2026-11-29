@@ -1,15 +1,16 @@
-<Project Sdk="Aspire.AppHost.Sdk/13.4.6">
+<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
         <IsAspireHost>true</IsAspireHost>
         <UserSecretsId>teamprojectboard-apphost</UserSecretsId>
 
-        <!-- Why relaxed here: the AppHost is orchestration config, not application code.
-             The Aspire SDK generates a Projects.* class per referenced project, and the
-             generated code does not satisfy our documentation and analysis rules. -->
+        <!-- Relaxed: Aspire's generated Projects.* classes don't meet our doc and analysis rules. -->
         <GenerateDocumentationFile>false</GenerateDocumentationFile>
         <AnalysisMode>Recommended</AnalysisMode>
+
+        <!-- ASPIRE010 (no Aspire CLI bundle): we run with plain dotnet run and need none of its features. -->
+        <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
     </PropertyGroup>
 
     <ItemGroup>

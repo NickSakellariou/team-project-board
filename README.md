@@ -24,10 +24,12 @@ A development admin is seeded: `admin@teamprojectboard.local` / `Admin123!`.
 
 ### Trying the API
 
-Swagger is at `/swagger`. Or step through
-[`api_requests/users.http`](src/backend/TeamProjectBoard.Host/api_requests/users.http),
-which walks the whole flow — register, log in, refresh, replay a spent token, promote a
-user — with the expected status code on each request explained.
+Swagger is at `/swagger`. Or use the files in
+[`api_requests/`](src/backend/TeamProjectBoard.Host/api_requests/): one `.http` file per use
+case, grouped by module, each request commented with the status code to expect and why.
+They read their variables from `http-client.env.json` (Visual Studio and Rider pick it up).
+Start with `Users/RegisterUser.http` and `Users/LoginUser.http`, then paste the returned ids
+and tokens into that file.
 
 ### Tests
 
@@ -72,7 +74,7 @@ Modules:
 | Module | Owns | Status |
 |---|---|---|
 | **Users** | Accounts, system roles, authentication | Built |
-| **Projects** | Projects, membership, project roles | Sprint 2 |
+| **Projects** | Projects, membership, project roles | Built |
 | **Boards** | Boards, columns, tasks, ordering | Sprint 3–4 |
 | **Collaboration** | SignalR hub, real-time broadcasts | Sprint 5 |
 
@@ -133,5 +135,6 @@ src/
   backend/        the API (see src/backend/CLAUDE.md for conventions)
     Common/       shared abstractions
     Users/        the Users module (see Users/README.md)
+    Projects/     the Projects module (see Projects/README.md)
   frontend/       React app (Sprint 6)
 ```

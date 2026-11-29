@@ -1,0 +1,9 @@
+### As an owner. Expect 200. A PUT replaces: leaving out the description clears it.
+PUT {{host}}/api/projects/{{projectId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Artemis",
+  "description": "Back to the moon"
+}

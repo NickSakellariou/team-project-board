@@ -1,0 +1,7 @@
+### As an ordinary user. Expect 403, not 401: signed in, but without users:read.
+GET {{host}}/api/users/{{userId}}
+Authorization: Bearer {{token}}
+
+### As the admin. Expect 200.
+GET {{host}}/api/users/{{userId}}
+Authorization: Bearer {{adminToken}}

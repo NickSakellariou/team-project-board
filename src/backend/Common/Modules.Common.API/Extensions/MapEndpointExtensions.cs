@@ -32,11 +32,7 @@ public static class MapEndpointExtensions
             .Select(type => ServiceDescriptor.Transient(typeof(IApiEndpoint), type))
             .ToArray();
 
-        // Why TryAddEnumerable rather than Add: every endpoint is registered under the
-        // same service type (IApiEndpoint), and TryAddEnumerable skips a descriptor whose
-        // implementation type is already present. Plain Add would register a duplicate if
-        // a module's registration ran twice, and the endpoint's route would be mapped
-        // twice — which ASP.NET Core rejects at startup with an ambiguous-route error.
+        // Why TryAddEnumerable: registering twice would map each route twice and fail startup.
         services.TryAddEnumerable(serviceDescriptors);
 
         return services;

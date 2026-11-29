@@ -40,7 +40,7 @@ genuinely bad idea in anything real.
 
 ## What `IdentityUser` gives you
 
-Our `User` class ([User.cs](../../src/backend/Users/Modules.Users.Domain/Users/User.cs)) is
+Our `User` class ([User.cs](../../src/backend/Users/Modules.Users.Domain/Entities/User.cs)) is
 nearly empty:
 
 ```csharp

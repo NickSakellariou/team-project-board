@@ -1,0 +1,8 @@
+### Delete the user. Expect 204. Their refresh tokens cascade away, and the Projects module
+### removes their memberships through UserDeletedEvent.
+DELETE {{host}}/api/users/{{userId}}
+Authorization: Bearer {{adminToken}}
+
+### Delete it again. Expect 404.
+DELETE {{host}}/api/users/{{userId}}
+Authorization: Bearer {{adminToken}}

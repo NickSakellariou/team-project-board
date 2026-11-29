@@ -135,16 +135,28 @@ took 800ms" and stops exactly where the answer usually is.
 
 ### Activity sources
 
-.NET's tracing API calls a span an `Activity` and a producer an `ActivitySource`. The
-parameter on `AddCoreInfrastructure` exists for modules that want to emit their own:
+.NET's tracing API calls a span an `Activity` and a producer an `ActivitySource`. Each
+module has its own (`users`, `projects`, in `Features/Tracing/`), and the Host registers
+them by name, so OpenTelemetry exports their spans:
 
 ```csharp
-builder.Services.AddCoreInfrastructure(builder.Configuration);   // none yet
+builder.Services.AddCoreInfrastructure(
+    builder.Configuration,
+    UsersModuleRegistration.ActivitySourceName,
+    ProjectsModuleRegistration.ActivitySourceName);
 ```
 
-A module would declare `new ActivitySource("Modules.Boards")` and start activities around
-operations worth naming — "reorder tasks", say. Not needed yet; the parameter is there so
-adding one is not a change to the Common project.
+Two things start spans on a module's source:
+
+- **`ModuleTracingMiddleware`** (in Common.API, added by each module's
+  `IModuleMiddlewareConfigurator`) wraps every request to that module's routes in a span
+  named after the route template: `projects POST /api/projects/{projectId:guid}/members`.
+  Only a 5xx marks the span as an error; a 4xx is the caller's mistake, handled correctly.
+- **The traced `*ModuleApi` decorators** wrap every cross-module call, so a trace shows
+  `projects` asking `users.api GetUsers`, nested inside the request that caused it.
+
+A waterfall then reads module by module, not just as ASP.NET Core plus SQL. A new module
+adds its source name to that call; nothing in Common changes.
 
 ## Metrics
 

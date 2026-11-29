@@ -4,10 +4,7 @@
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
     </PropertyGroup>
 
-    <!-- Why FrameworkReference rather than PackageReference: this is a plain class
-         library that needs the ASP.NET Core types (WebApplication, IResult, HttpContext).
-         FrameworkReference points at the shared framework already installed with the
-         runtime, so nothing is copied into the output. -->
+    <!-- FrameworkReference: ASP.NET Core types from the shared framework, nothing copied. -->
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
     </ItemGroup>

@@ -1,0 +1,18 @@
+### As an owner, promote a member. Expect 204. It applies on their very next request:
+### project roles are read from the database, not from the token.
+PUT {{host}}/api/projects/{{projectId}}/members/{{otherUserId}}/role
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "role": "Owner"
+}
+
+### Demote yourself while you're the only owner. Expect 409 Projects.LastOwner.
+PUT {{host}}/api/projects/{{projectId}}/members/{{userId}}/role
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "role": "Member"
+}

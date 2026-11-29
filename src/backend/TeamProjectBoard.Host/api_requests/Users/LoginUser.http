@@ -1,0 +1,28 @@
+### 1. Log in as the registered user. Expect 200 with an access token, a refresh token
+###    and an expiry. Copy accessToken into token, refreshToken into refreshToken.
+POST {{host}}/api/users/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### 2. Log in as the seeded development admin. Copy accessToken into adminToken.
+POST {{host}}/api/users/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+### 3. A wrong password. Expect 400 Users.InvalidCredentials, the same error as an unknown
+###    email, so login can't reveal which emails have accounts.
+POST {{host}}/api/users/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "WrongPassword1"
+}

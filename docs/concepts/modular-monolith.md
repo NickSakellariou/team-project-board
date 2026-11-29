@@ -50,6 +50,7 @@ Each module exposes one project containing only contracts:
 Modules.Users.PublicApi/
     IUserModuleApi.cs
     Contracts/UserSummary.cs
+    Events/UserDeletedEvent.cs
 ```
 
 It references **nothing** — not even its own module's Domain. That is the load-bearing
@@ -57,7 +58,7 @@ constraint, because every other module may reference this project, so anything r
 from it is transitively reachable by all of them. Let one contract expose a domain entity
 and the boundary is gone, quietly, with everything still compiling.
 
-`ModuleBoundaryTests.UsersPublicApi_ShouldNotDependOn_TheRestOfItsModule` is the test that
+`ModuleBoundaryTests.UsersPublicApi_ShouldNotDependOnTheRestOfItsModule` is the test that
 catches it.
 
 ### 3. Database schemas
@@ -101,21 +102,36 @@ not `User`. The Boards module gets what a board needs, not the identity system's
 them to a project. It injects `IUserModuleApi` and calls it — an ordinary in-process method
 call, no serialization, no network, and it participates in the caller's request scope.
 
-**Asynchronously, through events.** For "something happened, whoever cares should react" —
-a user is deleted and their project memberships should go. Not built yet; it becomes
-worthwhile once a second module exists.
+Behind the interface, `UserModuleApi` is a facade: each method calls a handler-only slice
+(`Features/GetUsers/`, no endpoint), so a cross-module call is built exactly like an HTTP
+one, and the database stays in handlers.
+
+**Through events.** For "something happened, whoever cares should react": a user is
+deleted and their project memberships should go. Users publishes `UserDeletedEvent`;
+Projects handles it in `Features/RemoveDeletedUser/`. Users never learns Projects exists.
+
+The event record lives in the *publisher's* PublicApi, because the subscriber has to
+reference its type. That is also why `IEventHandler<T>` takes any type rather than requiring
+an `IEvent` marker from Common: PublicApi references nothing, not even Common, so its
+records can't implement a Common interface.
+
+These events are in process and not durable. `EventPublisher` runs the handlers one at a
+time, inside the publishing request, after the publisher has saved. If a handler fails,
+the request fails, but the publisher's change is already committed; there is no outbox and
+no retry. That is acceptable for cleanup that can be redone by hand, and the reason to reach
+for a real message broker later rather than for this.
 
 The asymmetry is deliberate. Synchronous calls are simple and create a runtime dependency:
-if Users is broken, Projects is broken. Events are looser but eventually consistent and
-harder to debug. Start with the simple one; reach for events when the coupling actually
-hurts.
+if Users is broken, Projects is broken. Events invert the dependency, so the publisher
+needs no reference to its subscribers, at the price of being harder to follow and debug.
+Use a call when you need an answer; publish an event when you are announcing a fact.
 
 ## The modules in this project
 
 | Module | Owns | Status |
 |---|---|---|
 | **Users** | Accounts, system roles, authentication | Built |
-| **Projects** | Projects, membership, project roles (Owner/Member) | Sprint 2 |
+| **Projects** | Projects, membership, project roles (Owner/Member) | Built |
 | **Boards** | Boards, columns, tasks, ordering | Sprint 3–4 |
 | **Collaboration** | The SignalR hub and real-time broadcasts | Sprint 5 |
 

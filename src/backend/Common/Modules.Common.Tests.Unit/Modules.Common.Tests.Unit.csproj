@@ -16,12 +16,9 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Modules.Common.Domain\Modules.Common.Domain.csproj" />
-        <!-- For EndpointResultsExtensions, the one place that turns a domain Error into an
-             HTTP status code, and for CommonApiLogs. It brings ASP.NET Core in transitively. -->
+        <!-- For EndpointResultsExtensions and CommonApiLogs. -->
         <ProjectReference Include="..\Modules.Common.API\Modules.Common.API.csproj" />
-        <!-- For the other two Common log catalogues: a catalogue and its test file are
-             added together, so every Common.* project ends up referenced here. See
-             docs/log-event-ids.md. -->
+        <!-- For the other two Common log catalogues. -->
         <ProjectReference Include="..\Modules.Common.Application\Modules.Common.Application.csproj" />
         <ProjectReference Include="..\Modules.Common.Infrastructure\Modules.Common.Infrastructure.csproj" />
     </ItemGroup>

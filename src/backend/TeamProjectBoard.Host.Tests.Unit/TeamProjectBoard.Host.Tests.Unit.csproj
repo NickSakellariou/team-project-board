@@ -14,12 +14,7 @@
         <PackageReference Include="coverlet.collector" />
     </ItemGroup>
 
-    <!--
-      The Host's own unit tests, in the sense of "no database and no HTTP": the suite that
-      drives the running application is Modules.Users.Tests.Integration. Right now that
-      means HostLogs, which needs a test file like every other log catalogue (see
-      docs/log-event-ids.md) and has no business waiting on a Postgres container to run.
-    -->
+    <!-- The Host's tests that need no database (today: HostLogs). -->
     <ItemGroup>
         <ProjectReference Include="..\TeamProjectBoard.Host\TeamProjectBoard.Host.csproj" />
     </ItemGroup>

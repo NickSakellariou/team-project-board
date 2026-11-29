@@ -5,12 +5,7 @@ namespace Modules.Common.Infrastructure.Database;
 /// <summary>
 /// Applies one module's pending EF Core migrations.
 /// </summary>
-/// <remarks>
-/// Each module owns a separate <c>DbContext</c> and schema, so there is no single
-/// "migrate the database" call. Every module registers its own implementation, and the
-/// host resolves them all and runs each in turn — meaning the host does not need to know
-/// which modules exist or name their contexts.
-/// </remarks>
+/// <remarks>One per module, so the host can migrate every module without knowing them.</remarks>
 public interface IModuleDatabaseMigrator
 {
     /// <summary>

@@ -9,17 +9,7 @@ namespace Modules.Users.Tests.Unit.Logging;
 /// Pins the id, name, level and rendered message of every event in <see cref="UserLogs"/>.
 /// </summary>
 /// <remarks>
-/// <para>
-/// A log event is a published contract in the same way an error code is. Dashboards filter
-/// on the id, alerts fire on the level, and a saved query matches the message template.
-/// None of that is visible from the call site, so a reworded template or a level lowered
-/// "to reduce noise" would otherwise reach production and silently switch off an alert.
-/// </para>
-/// <para>
-/// This module's catalogue also carries the security-sensitive events, where the level is
-/// the whole point: <see cref="UserLogs.RefreshTokenReplayDetected"/> at Warning is what a
-/// possible stolen-token alert is built on.
-/// </para>
+/// Log events are a contract: dashboards use the id, alerts the level, queries the template.
 /// </remarks>
 public class UserLogsTests
 {
@@ -28,9 +18,7 @@ public class UserLogsTests
 
     private readonly FakeLogger _logger = new();
 
-    // ----------------------------------------------------------------------------------
     // Authentication
-    // ----------------------------------------------------------------------------------
 
     [Fact]
     public void LoginAttemptedForUnknownEmail_IsEvent10000()
@@ -133,9 +121,7 @@ public class UserLogsTests
         Assert.Same(exception, record.Exception);
     }
 
-    // ----------------------------------------------------------------------------------
     // Account lifecycle
-    // ----------------------------------------------------------------------------------
 
     [Fact]
     public void RegistrationRejected_IsEvent10100()
@@ -213,17 +199,9 @@ public class UserLogsTests
         Assert.Equal($"User {UserId} was deleted by {CallerId}", record.Message);
     }
 
-    // ----------------------------------------------------------------------------------
     // The catalogue as a whole
-    // ----------------------------------------------------------------------------------
 
-    /// <summary>
-    /// Every event in the catalogue is pinned by a test above.
-    /// </summary>
-    /// <remarks>
-    /// Without this, adding an event to the catalogue and forgetting its test is a silent
-    /// omission — the suite still passes, and the new event is the one nobody checked.
-    /// </remarks>
+    /// <summary>Every event in the catalogue has a test above, found by its <c>&lt;EventName&gt;_</c> prefix.</summary>
     [Fact]
     public void EveryEvent_HasATest()
     {
@@ -248,14 +226,7 @@ public class UserLogsTests
             $"These events have no test named <EventName>_...: {string.Join(", ", untested)}");
     }
 
-    /// <summary>
-    /// A successful sign-in records the user id and nothing that identifies them further.
-    /// </summary>
-    /// <remarks>
-    /// The rule from docs/concepts/observability.md, stated as a test: the email appears on
-    /// the failure path, where it is the only thing there is to record, and never once an
-    /// account is known.
-    /// </remarks>
+    /// <summary>A successful sign-in records the user id, never the email (see observability.md).</summary>
     [Fact]
     public void UserSignedIn_DoesNotRecordTheEmail()
     {

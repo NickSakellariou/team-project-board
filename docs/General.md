@@ -177,7 +177,9 @@ frontend, Azure Database for PostgreSQL.
 3. **`.editorconfig`** — coding standards, with every suppression carrying a written reason
 4. **`Directory.Packages.props`** — centralised NuGet versions
 5. **Aspire** — an AppHost with Postgres, and ServiceDefaults with health checks
-6. **GitHub Actions** — CI that builds, tests and creates Docker images *(not yet done)*
+6. **GitHub Actions** — CI that builds and tests on every push and pull request to
+   `develop` and `main` (see [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)).
+   Building Docker images is left to Sprint 8, when there is a Dockerfile to build.
 
 ---
 

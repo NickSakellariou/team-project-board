@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
+using Modules.Users.Domain.Entities;
 using Modules.Users.Domain.Policies;
-using Modules.Users.Domain.Users;
 using TeamProjectBoard.Host.Logging;
 
 namespace TeamProjectBoard.Host.Seeding;
@@ -10,15 +10,8 @@ namespace TeamProjectBoard.Host.Seeding;
 /// Creates the roles, their permissions and a development admin account.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Roles are not optional data. Registration assigns <see cref="SystemRoles.User"/>, so
-/// without seeding, the very first registration fails — and the <c>users:*</c> policies
-/// would reject everyone, because no role carries the claims they require.
-/// </para>
-/// <para>
-/// Every step is written to be safe to run repeatedly, since this executes on every
-/// startup in Development.
-/// </para>
+/// Required: without the roles, registration and every <c>users:*</c> policy fail. Runs on
+/// every Development startup, so each step is idempotent.
 /// </remarks>
 internal sealed class UserSeedService(
     RoleManager<Role> roleManager,
@@ -47,10 +40,7 @@ internal sealed class UserSeedService(
         }
     }
 
-    // This is where "Admin can manage users" is actually decided. The endpoints require
-    // claims such as users:delete; attaching those claims to the Admin role is what makes
-    // an admin able to satisfy them. Change this method and the permission model changes,
-    // with no endpoint touched.
+    // Where "Admin can manage users" is decided: endpoints require the claims added here.
     private async Task SeedAdminPermissionsAsync()
     {
         var adminRole = await roleManager.FindByNameAsync(SystemRoles.Admin);
@@ -63,9 +53,7 @@ internal sealed class UserSeedService(
 
         foreach (var permission in UserPolicyConsts.All)
         {
-            // The claim's Type is the permission name and its Value is "true" — the
-            // policies use RequireClaim(name), which checks only that a claim of that type
-            // is present, so the value is a placeholder.
+            // RequireClaim checks the type only; "true" is a placeholder.
             if (existingClaims.Any(claim => string.Equals(claim.Type, permission, StringComparison.Ordinal)))
             {
                 continue;
@@ -76,8 +64,7 @@ internal sealed class UserSeedService(
         }
     }
 
-    // No CancellationToken: none of the UserManager or RoleManager methods used here
-    // accept one, so taking a token would imply a cancellation this method cannot honour.
+    // No CancellationToken: the Identity methods used here don't take one.
     private async Task SeedDevelopmentAdminAsync()
     {
         var email = configuration["Seed:AdminEmail"];
@@ -100,8 +87,7 @@ internal sealed class UserSeedService(
             Email = email,
             UserName = email,
             DisplayName = "Development Admin",
-            // Only reasonable because this account exists solely in Development. A real
-            // admin account would go through the normal confirmation flow.
+            // Development only.
             EmailConfirmed = true
         };
 

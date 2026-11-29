@@ -19,8 +19,6 @@
         <ProjectReference Include="..\Modules.Users.Features\Modules.Users.Features.csproj" />
     </ItemGroup>
 
-    <!-- Handlers are internal by design. The InternalsVisibleTo that lets this project
-         see them is declared in Modules.Users.Features.csproj, since the grant has to come
-         from the assembly that owns the types. -->
+    <!-- InternalsVisibleTo for this project is in Modules.Users.Features.csproj. -->
 
 </Project>

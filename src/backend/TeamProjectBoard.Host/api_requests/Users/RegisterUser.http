@@ -1,0 +1,31 @@
+### Register. Expect 201 with the new user, whose role is "User": registration never
+### grants Admin, whatever the client sends. Copy its id into userId in http-client.env.json.
+POST {{host}}/api/users/register
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}",
+  "displayName": "Nick"
+}
+
+### The same email again. Expect 409 Users.RegistrationFailed: the Result<T> to
+### ProblemDetails path, keyed by the error code.
+POST {{host}}/api/users/register
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}",
+  "displayName": "Someone Else"
+}
+
+### A weak password. Expect 400 from the validator, before the handler is reached.
+POST {{host}}/api/users/register
+Content-Type: application/json
+
+{
+  "email": "weak@example.com",
+  "password": "short",
+  "displayName": "Weak"
+}

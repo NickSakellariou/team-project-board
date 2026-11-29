@@ -1,4 +1,5 @@
 using Modules.Common.API.Abstractions;
+using Modules.Common.Domain.Events;
 using Modules.Common.Domain.Handlers;
 using NetArchTest.Rules;
 
@@ -8,17 +9,15 @@ namespace Modules.Common.Tests.Architecture;
 /// Asserts the naming and visibility conventions that the startup assembly scans rely on.
 /// </summary>
 /// <remarks>
-/// Endpoints, handlers and validators are wired up by reflection, so a class that does not
-/// follow the convention is not a compile error — it is an endpoint that silently does not
-/// exist, discovered when someone calls it. These tests turn that into a build failure.
+/// Registration is by reflection, so a misnamed class silently isn't wired up. These make it a build failure.
 /// </remarks>
 public class ConventionTests
 {
     /// <summary>Endpoint classes must be named <c>*Endpoint</c>.</summary>
     [Fact]
-    public void ApiEndpoints_ShouldBeNamed_Endpoint()
+    public void ApiEndpoints_ShouldEndInEndpoint()
     {
-        var result = Types.InAssembly(ModuleAssemblies.UsersFeatures)
+        var result = Types.InAssemblies(ModuleAssemblies.AllFeatures)
             .That()
             .ImplementInterface(typeof(IApiEndpoint))
             .Should()
@@ -30,9 +29,9 @@ public class ConventionTests
 
     /// <summary>Handler classes must be named <c>*Handler</c>.</summary>
     [Fact]
-    public void Handlers_ShouldBeNamed_Handler()
+    public void Handlers_ShouldEndInHandler()
     {
-        var result = Types.InAssembly(ModuleAssemblies.UsersFeatures)
+        var result = Types.InAssemblies(ModuleAssemblies.AllFeatures)
             .That()
             .ImplementInterface(typeof(IHandler))
             .And()
@@ -44,18 +43,11 @@ public class ConventionTests
         Assert.True(result.IsSuccessful, FormatFailure(result));
     }
 
-    /// <summary>
-    /// Handler implementations must be sealed.
-    /// </summary>
-    /// <remarks>
-    /// A handler is a leaf: nothing derives from it, and inheritance between use cases
-    /// would be a design mistake. Sealing states that and lets the JIT devirtualize its
-    /// calls for free.
-    /// </remarks>
+    /// <summary>Handler implementations must be sealed: use cases don't inherit from each other.</summary>
     [Fact]
     public void Handlers_ShouldBeSealed()
     {
-        var result = Types.InAssembly(ModuleAssemblies.UsersFeatures)
+        var result = Types.InAssemblies(ModuleAssemblies.AllFeatures)
             .That()
             .ImplementInterface(typeof(IHandler))
             .And()
@@ -67,18 +59,11 @@ public class ConventionTests
         Assert.True(result.IsSuccessful, FormatFailure(result));
     }
 
-    /// <summary>
-    /// Handler implementations must not be public.
-    /// </summary>
-    /// <remarks>
-    /// A handler is an internal detail of its module, reached through its own interface.
-    /// Making one public invites another module to call it directly and bypass the
-    /// PublicApi boundary entirely.
-    /// </remarks>
+    /// <summary>Handler implementations must not be public, or other modules could bypass PublicApi.</summary>
     [Fact]
     public void Handlers_ShouldNotBePublic()
     {
-        var result = Types.InAssembly(ModuleAssemblies.UsersFeatures)
+        var result = Types.InAssemblies(ModuleAssemblies.AllFeatures)
             .That()
             .ImplementInterface(typeof(IHandler))
             .And()
@@ -90,24 +75,54 @@ public class ConventionTests
         Assert.True(result.IsSuccessful, FormatFailure(result));
     }
 
-    /// <summary>
-    /// Every slice with an endpoint must have a handler.
-    /// </summary>
-    /// <remarks>
-    /// Catches the half-finished slice: an endpoint whose handler was never written, or
-    /// whose handler was renamed out of the convention and so is no longer registered.
-    /// </remarks>
+    /// <summary>Slices live in <c>Features/&lt;UseCase&gt;/</c>, one folder per use case, as in the modular-monolith template.</summary>
+    /// <remarks>Catches a slice dropped at the project root or nested in another slice's folder.</remarks>
     [Fact]
-    public void EveryEndpoint_ShouldHave_AMatchingHandler()
+    public void Slices_ShouldResideInAUseCaseFolderUnderFeatures()
     {
-        var endpointSlices = Types.InAssembly(ModuleAssemblies.UsersFeatures)
+        var result = Types.InAssemblies(ModuleAssemblies.AllFeatures)
+            .That()
+            .ImplementInterface(typeof(IApiEndpoint))
+            .Or()
+            .ImplementInterface(typeof(IHandler))
+            .Or()
+            .ImplementInterface(typeof(IEventHandler))
+            .Should()
+            .ResideInNamespaceMatching(@"^Modules\.\w+\.Features\.Features\.\w+$")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, FormatFailure(result));
+    }
+
+    /// <summary>A module API is a facade over handler-only slices; it never touches the database itself.</summary>
+    /// <remarks>Keeps cross-module calls built like HTTP ones, as in the modular-monolith template.</remarks>
+    [Fact]
+    public void ModuleApis_ShouldNotUseTheDatabase()
+    {
+        var result = Types.InAssemblies(ModuleAssemblies.AllFeatures)
+            .That()
+            .ResideInNamespaceEndingWith(".InternalApi")
+            .Or()
+            .ResideInNamespaceEndingWith(".InternalApi.Decorators")
+            .Should()
+            .NotHaveDependencyOnAny("Microsoft.EntityFrameworkCore", "Modules.Users.Infrastructure", "Modules.Projects.Infrastructure")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful, FormatFailure(result));
+    }
+
+    /// <summary>Every slice with an endpoint must have a handler.</summary>
+    [Fact]
+    public void EveryEndpoint_ShouldHaveAMatchingHandler()
+    {
+        var endpointSlices = Types.InAssemblies(ModuleAssemblies.AllFeatures)
             .That()
             .ImplementInterface(typeof(IApiEndpoint))
             .GetTypes()
             .Select(type => type.Name.Replace("Endpoint", string.Empty, StringComparison.Ordinal))
             .ToHashSet(StringComparer.Ordinal);
 
-        var handlerSlices = Types.InAssembly(ModuleAssemblies.UsersFeatures)
+        var handlerSlices = Types.InAssemblies(ModuleAssemblies.AllFeatures)
             .That()
             .ImplementInterface(typeof(IHandler))
             .And()

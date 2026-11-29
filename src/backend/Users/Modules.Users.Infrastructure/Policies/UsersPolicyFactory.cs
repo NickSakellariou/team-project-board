@@ -7,11 +7,7 @@ namespace Modules.Users.Infrastructure.Policies;
 /// <summary>
 /// Declares the Users module's authorization policies.
 /// </summary>
-/// <remarks>
-/// Each policy requires the presence of a claim with the same name. The claims reach the
-/// caller's token because they are attached to their role at seed time, so "Admin can
-/// delete users" is expressed as a role-claim row rather than as C# in an endpoint.
-/// </remarks>
+/// <remarks>Each policy requires a claim of the same name; roles get the claims at seed time.</remarks>
 internal sealed class UsersPolicyFactory : IPolicyFactory
 {
     /// <inheritdoc />

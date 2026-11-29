@@ -9,11 +9,7 @@ namespace Modules.Common.Tests.Unit.Logging;
 /// Pins the id, name, level and rendered message of every event in <see cref="CommonApiLogs"/>.
 /// </summary>
 /// <remarks>
-/// A log event is a published contract in the same way an error code is. Dashboards filter
-/// on the id, alerts fire on the level, and a saved query matches the message template.
-/// None of that is visible from the call site, so a reworded template or a level lowered
-/// "to reduce noise" would otherwise reach production and silently switch off an alert.
-/// These tests make it a failing build and a conversation instead.
+/// Log events are a contract: dashboards use the id, alerts the level, queries the template.
 /// </remarks>
 public class CommonApiLogsTests
 {
@@ -34,13 +30,7 @@ public class CommonApiLogsTests
         Assert.Same(exception, record.Exception);
     }
 
-    /// <summary>
-    /// Every event in the catalogue is pinned by a test above.
-    /// </summary>
-    /// <remarks>
-    /// Without this, adding an event to the catalogue and forgetting its test is a silent
-    /// omission — the suite still passes, and the new event is the one nobody checked.
-    /// </remarks>
+    /// <summary>Every event in the catalogue has a test above, found by its <c>&lt;EventName&gt;_</c> prefix.</summary>
     [Fact]
     public void EveryEvent_HasATest()
     {

@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using Modules.Users.Tests.Integration.Contracts;
+using Modules.Users.Tests.Integration.Contracts.Requests;
+using Modules.Users.Tests.Integration.Contracts.Responses;
 
 namespace Modules.Users.Tests.Integration.Configuration;
 
@@ -16,12 +17,7 @@ public abstract class BaseApiTest(UsersApiFactory factory) : IAsyncLifetime
     /// <summary>
     /// The running application, for the few tests that need to look behind the API.
     /// </summary>
-    /// <remarks>
-    /// Reach for this sparingly. These tests are written as a client, and a client sees
-    /// only HTTP — asserting on rows is how a suite ends up passing while the response a
-    /// caller receives is wrong. It earns its place for auditing, where the whole point is
-    /// a column no endpoint returns.
-    /// </remarks>
+    /// <remarks>Use sparingly: these tests are a client. Auditing is the exception.</remarks>
     protected UsersApiFactory Factory { get; } = factory;
 
     public Task InitializeAsync()
@@ -75,5 +71,14 @@ public abstract class BaseApiTest(UsersApiFactory factory) : IAsyncLifetime
     {
         var tokens = await LoginAsync(TestUsers.AdminEmail, TestUsers.AdminPassword);
         Authenticate(tokens.AccessToken);
+    }
+
+    /// <summary>Signs in as the seeded admin and returns their own record.</summary>
+    protected async Task<UserResponse> AuthenticateAsAdminAndGetSelfAsync()
+    {
+        await AuthenticateAsAdminAsync();
+
+        // The seeder generates the admin's id, so it is read the way a client would, from /me.
+        return (await Client.GetFromJsonAsync<UserResponse>("/api/users/me"))!;
     }
 }

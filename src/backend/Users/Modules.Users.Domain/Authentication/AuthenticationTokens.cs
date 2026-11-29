@@ -13,8 +13,4 @@ namespace Modules.Users.Domain.Authentication;
 /// When the access token stops working. Returned so the client can refresh just before
 /// expiry rather than discovering it by getting a 401 mid-action.
 /// </param>
-/// <remarks>
-/// A positional record: immutable, value-equal and one line. The obvious alternative — a
-/// class with three settable properties — would allow a token pair to be half-populated.
-/// </remarks>
 public sealed record AuthenticationTokens(string AccessToken, string RefreshToken, DateTime ExpiresAtUtc);
