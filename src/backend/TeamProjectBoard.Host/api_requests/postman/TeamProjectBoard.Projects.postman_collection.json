@@ -1,0 +1,855 @@
+{
+  "info": {
+    "name": "TeamProjectBoard - Projects",
+    "description": "The Projects module flow, with tests on every response: two users, one project, and every authorization rule between them, ending with an account deletion handled by UserDeletedEvent.\n\nSelect the \"TeamProjectBoard - Local\" environment, start the AppHost, then run the whole collection with the Collection Runner (in order). Tokens and ids are captured automatically into collection variables.\n\nEach run registers fresh random emails, so the collection can be re-run.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "password", "value": "Password1" },
+    { "key": "adaEmail", "value": "" },
+    { "key": "adaId", "value": "" },
+    { "key": "adaToken", "value": "" },
+    { "key": "bobEmail", "value": "" },
+    { "key": "bobId", "value": "" },
+    { "key": "bobToken", "value": "" },
+    { "key": "carolEmail", "value": "" },
+    { "key": "carolId", "value": "" },
+    { "key": "carolToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "projectId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Set up the people",
+      "item": [
+        {
+          "name": "1. Register Ada",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A fresh email per run, so re-running the collection never collides with an earlier user.",
+                  "pm.collectionVariables.set('adaEmail', `ada-${Date.now()}@example.com`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('adaId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adaEmail}}\",\n  \"password\": \"{{password}}\",\n  \"displayName\": \"Ada\"\n}"
+            },
+            "url": "{{baseUrl}}/api/users/register"
+          }
+        },
+        {
+          "name": "2. Log in as Ada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('adaToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adaEmail}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/users/login"
+          }
+        },
+        {
+          "name": "3. Register Bob",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('bobEmail', `bob-${Date.now()}@example.com`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('bobId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{bobEmail}}\",\n  \"password\": \"{{password}}\",\n  \"displayName\": \"Bob\"\n}"
+            },
+            "url": "{{baseUrl}}/api/users/register"
+          }
+        },
+        {
+          "name": "4. Log in as Bob",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('bobToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{bobEmail}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/users/login"
+          }
+        },
+        {
+          "name": "5. Log in as the admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('adminToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/users/login",
+            "description": "The development admin seeded by UserSeedService. Used in steps 9 and 27."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Create a project",
+      "item": [
+        {
+          "name": "6. Ada creates a project",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('the creator is its owner', () => pm.expect(body.role).to.eql('Owner'));",
+                  "pm.test('Location points at the project', () => pm.expect(pm.response.headers.get('Location')).to.eql(`/api/projects/${body.id}`));",
+                  "pm.collectionVariables.set('projectId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adaToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Apollo\",\n  \"description\": \"To the moon\"\n}"
+            },
+            "url": "{{baseUrl}}/api/projects"
+          }
+        },
+        {
+          "name": "7. Blank name (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('validation errors listed', () => pm.expect(pm.response.json()).to.have.property('errors'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adaToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\"\n}"
+            },
+            "url": "{{baseUrl}}/api/projects",
+            "description": "Rejected by FluentValidation before the handler runs."
+          }
+        },
+        {
+          "name": "8. Bob, an outsider, asks for it (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                  "pm.test('Projects.NotFound', () => pm.expect(pm.response.json().errors).to.have.property('Projects.NotFound'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{bobToken}}" }],
+            "url": "{{baseUrl}}/api/projects/{{projectId}}",
+            "description": "404, not 403: to an outsider the project doesn't exist, so the API can't be used to discover project ids (ADR-0012)."
+          }
+        },
+        {
+          "name": "9. The admin asks for it (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/projects/{{projectId}}",
+            "description": "The system Admin role administers users, not projects."
+          }
+        },
+        {
+          "name": "10. Ada lists her projects",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const project = pm.response.json().find(p => p.id === pm.collectionVariables.get('projectId'));",
+                  "pm.test('includes Apollo, as Owner', () => pm.expect(project.role).to.eql('Owner'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adaToken}}" }],
+            "url": "{{baseUrl}}/api/projects"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Membership",
+      "item": [
+        {
+          "name": "11. Ada adds Bob as a Member",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('named from the Users module', () => {",
+                  "    pm.expect(body.displayName).to.eql('Bob');",
+                  "    pm.expect(body.email).to.eql(pm.collectionVariables.get('bobEmail'));",
+                  "});",
+                  "pm.test('as a Member', () => pm.expect(body.role).to.eql('Member'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adaToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{bobId}}\",\n  \"role\": \"Member\"\n}"
+            },
+            "url": "{{baseUrl}}/api/projects/{{projectId}}/members"
+          }
+        },
+        {
+          "name": "12. Add Bob again (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+                  "pm.test('Projects.AlreadyMember', () => pm.expect(pm.response.json().errors).to.have.property('Projects.AlreadyMember'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adaToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{bobId}}\",\n  \"role\": \"Owner\"\n}"
+            },
+            "url": "{{baseUrl}}/api/projects/{{projectId}}/members",
+            "description": "Re-adding must not double as a back-door promotion."
+          }
+        },
+        {
+          "name": "13. Add a user with no account (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                  "pm.test('Projects.UserNotFound', () => pm.expect(pm.response.json().errors).to.have.property('Projects.UserNotFound'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adaToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"00000000-0000-0000-0000-000000000000\",\n  \"role\": \"Member\"\n}"
+            },
+            "url": "{{baseUrl}}/api/projects/{{projectId}}/members",
+            "description": "No foreign key crosses schemas, so Projects asks the Users module through IUserModuleApi."
+          }
+        },
+        {
+          "name": "14. Unknown role (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adaToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{bobId}}\",\n  \"role\": \"Admin\"\n}"
+            },
+            "url": "{{baseUrl}}/api/projects/{{projectId}}/members",
+            "description": "Project roles are Owner and Member, spelled exactly."
+          }
+        },
+        {
+          "name": "15. Bob lists his projects",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const project = pm.response.json().find(p => p.id === pm.collectionVariables.get('projectId'));",
+                  "pm.test('includes Apollo, as Member', () => pm.expect(project.role).to.eql('Member'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{bobToken}}" }],
+            "url": "{{baseUrl}}/api/projects"
+          }
+        },
+        {
+          "name": "16. Bob lists the members",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const members = pm.response.json();",
+                  "pm.test('owners first, then by name', () => {",
+                  "    pm.expect(members.map(m => m.displayName)).to.eql(['Ada', 'Bob']);",
+                  "    pm.expect(members.map(m => m.role)).to.eql(['Owner', 'Member']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{bobToken}}" }],
+            "url": "{{baseUrl}}/api/projects/{{projectId}}/members"
+          }
+        },
+        {
+          "name": "17. Bob renames the project (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));",
+                  "pm.test('Projects.NotOwner', () => pm.expect(pm.response.json().errors).to.have.property('Projects.NotOwner'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{bobToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Renamed By A Member\"\n}"
+            },
+            "url": "{{baseUrl}}/api/projects/{{projectId}}",
+            "description": "403, not 404: Bob is a member, so there is nothing to hide; he just isn't an owner."
+          }
+        },
+        {
+          "name": "18. Bob promotes himself (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{bobToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"Owner\"\n}"
+            },
+            "url": "{{baseUrl}}/api/projects/{{projectId}}/members/{{bobId}}/role",
+            "description": "The privilege escalation this endpoint exists to refuse."
+          }
+        },
+        {
+          "name": "19. Ada leaves as the last owner (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+                  "pm.test('Projects.LastOwner', () => pm.expect(pm.response.json().errors).to.have.property('Projects.LastOwner'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adaToken}}" }],
+            "url": "{{baseUrl}}/api/projects/{{projectId}}/members/{{adaId}}",
+            "description": "A project must keep an owner, or nobody could manage or delete it."
+          }
+        },
+        {
+          "name": "20. Ada demotes herself as the last owner (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adaToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"Member\"\n}"
+            },
+            "url": "{{baseUrl}}/api/projects/{{projectId}}/members/{{adaId}}/role"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Hand the project over",
+      "item": [
+        {
+          "name": "21. Ada promotes Bob",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adaToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"Owner\"\n}"
+            },
+            "url": "{{baseUrl}}/api/projects/{{projectId}}/members/{{bobId}}/role"
+          }
+        },
+        {
+          "name": "22. Bob renames the project",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('renamed', () => pm.expect(body.name).to.eql('Artemis'));",
+                  "pm.test('Bob is now an owner', () => pm.expect(body.role).to.eql('Owner'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{bobToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Artemis\",\n  \"description\": \"Back to the moon\"\n}"
+            },
+            "url": "{{baseUrl}}/api/projects/{{projectId}}",
+            "description": "The same token that got a 403 in step 17: project roles are read from the database on every request, not from the token."
+          }
+        },
+        {
+          "name": "23. Ada leaves",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adaToken}}" }],
+            "url": "{{baseUrl}}/api/projects/{{projectId}}/members/{{adaId}}",
+            "description": "Allowed now that Bob is an owner too. Leaving needs membership, not ownership."
+          }
+        },
+        {
+          "name": "24. Ada asks for the project (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adaToken}}" }],
+            "url": "{{baseUrl}}/api/projects/{{projectId}}",
+            "description": "Having left, Ada is an outsider."
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Account deletion (UserDeletedEvent)",
+      "item": [
+        {
+          "name": "25. Register Carol",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('carolEmail', `carol-${Date.now()}@example.com`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('carolId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{carolEmail}}\",\n  \"password\": \"{{password}}\",\n  \"displayName\": \"Carol\"\n}"
+            },
+            "url": "{{baseUrl}}/api/users/register"
+          }
+        },
+        {
+          "name": "26. Bob adds Carol as a Member",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{bobToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{carolId}}\",\n  \"role\": \"Member\"\n}"
+            },
+            "url": "{{baseUrl}}/api/projects/{{projectId}}/members",
+            "description": "Bob is now the project's only owner, and Carol its only other member."
+          }
+        },
+        {
+          "name": "27. The admin deletes Bob's account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/users/{{bobId}}",
+            "description": "The Users module publishes UserDeletedEvent; Projects removes Bob from every project he belonged to."
+          }
+        },
+        {
+          "name": "28. Log in as Carol",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('carolToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{carolEmail}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/users/login"
+          }
+        },
+        {
+          "name": "29. Carol has inherited the project",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Carol was promoted to Owner', () => pm.expect(pm.response.json().role).to.eql('Owner'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{carolToken}}" }],
+            "url": "{{baseUrl}}/api/projects/{{projectId}}",
+            "description": "The last owner's account is gone, so the longest-standing member takes over and the project stays manageable."
+          }
+        },
+        {
+          "name": "30. Bob is gone from the members",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('only Carol remains', () => pm.expect(pm.response.json().map(m => m.displayName)).to.eql(['Carol']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{carolToken}}" }],
+            "url": "{{baseUrl}}/api/projects/{{projectId}}/members"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Clean up",
+      "item": [
+        {
+          "name": "31. Carol deletes the project",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{carolToken}}" }],
+            "url": "{{baseUrl}}/api/projects/{{projectId}}",
+            "description": "Its memberships go with it."
+          }
+        },
+        {
+          "name": "32. The project is gone (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{carolToken}}" }],
+            "url": "{{baseUrl}}/api/projects/{{projectId}}"
+          }
+        }
+      ]
+    }
+  ]
+}

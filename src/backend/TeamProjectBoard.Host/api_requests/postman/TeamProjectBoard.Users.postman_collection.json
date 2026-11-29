@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "TeamProjectBoard - Users",
-    "description": "The Users module flow from users.http, with tests on every response.\n\nSelect the \"TeamProjectBoard - Local\" environment, start the AppHost, then run the whole collection with the Collection Runner (in order). Tokens and ids are captured automatically into collection variables.\n\nEach run registers a fresh random email, so the collection can be re-run without hitting 409 on step 1.",
+    "description": "The Users module flow, with tests on every response.\n\nSelect the \"TeamProjectBoard - Local\" environment, start the AppHost, then run the whole collection with the Collection Runner (in order). Tokens and ids are captured automatically into collection variables.\n\nEach run registers a fresh random email, so the collection can be re-run without hitting 409 on step 1.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
