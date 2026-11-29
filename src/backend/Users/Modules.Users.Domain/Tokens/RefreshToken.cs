@@ -7,27 +7,12 @@ namespace Modules.Users.Domain.Tokens;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Why this exists.</b> A JWT is verified by checking its signature, with no database
-/// lookup — that is what makes it fast, and also what makes it impossible to revoke. Once
-/// issued, it is valid until it expires. So access tokens are given a short life (minutes),
-/// and this row is what lets a client get a fresh one without asking for the password again.
+/// JWTs can't be revoked, so they live minutes; this row can be, at the cost of one database
+/// read per refresh.
 /// </para>
 /// <para>
-/// Unlike a JWT, a refresh token <i>is</i> a database row, so it can be invalidated.
-/// That is the trade: one database read per refresh, in exchange for real revocation.
-/// </para>
-/// <para>
-/// <b>Why Used is a flag rather than a delete.</b> Each refresh consumes its token and
-/// issues a new one (rotation). If a token that was already used comes back, that is
-/// evidence someone is replaying a stolen token — but only if the row still exists to say
-/// so. Deleting it would make a replay indistinguishable from a typo.
-/// </para>
-/// <para>
-/// <b>Why the rules are here and not in the service that calls them.</b> When a token may
-/// be redeemed is a statement about the token, not about JWTs or about HTTP. Keeping
-/// <see cref="CanBeRedeemedBy"/> on the entity makes every rule testable without a
-/// database, a signing key or a running server — including expiry, which is impractical to
-/// reach through the API. What the server *does* about a verdict stays with the caller.
+/// Spent tokens are flagged, not deleted, so a replay can be detected. The redemption rules
+/// live here so they are testable without a database or server.
 /// </para>
 /// </remarks>
 public sealed class RefreshToken : IAuditableEntity
@@ -36,12 +21,9 @@ public sealed class RefreshToken : IAuditableEntity
     public string Token { get; set; } = string.Empty;
 
     /// <summary>
-    /// Gets or sets the <c>jti</c> of the access token this was issued alongside.
+    /// Gets or sets the <c>jti</c> of the access token this was issued with, so the two only
+    /// work as a pair.
     /// </summary>
-    /// <remarks>
-    /// Ties the pair together, so a refresh token cannot be used to renew a *different*
-    /// user's access token even if an attacker holds both halves from different sessions.
-    /// </remarks>
     public string JwtId { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the owning user's id.</summary>
@@ -53,10 +35,7 @@ public sealed class RefreshToken : IAuditableEntity
     /// <summary>Gets or sets a value indicating whether this token has been redeemed.</summary>
     public bool Used { get; set; }
 
-    /// <summary>
-    /// Gets or sets a value indicating whether this token was revoked before expiry,
-    /// for example by a logout or a detected replay.
-    /// </summary>
+    /// <summary>Gets or sets a value indicating whether this token was revoked early, e.g. after a replay.</summary>
     public bool Invalidated { get; set; }
 
     /// <inheritdoc />
@@ -75,10 +54,8 @@ public sealed class RefreshToken : IAuditableEntity
     /// <see cref="RefreshTokenRedemption.Allowed"/>, or the first rule that rejected it.
     /// </returns>
     /// <remarks>
-    /// The order is deliberate. <see cref="Used"/> is checked before everything else
-    /// because a replayed token has to be reported as a replay even when it is also
-    /// expired or already invalidated — those are the states a replayed token is most
-    /// likely to be in, and the caller's response to a replay is what protects the account.
+    /// <see cref="Used"/> is checked first: a replay must be reported as one even when the
+    /// token is also expired or invalidated.
     /// </remarks>
     public RefreshTokenRedemption CanBeRedeemedBy(string jwtId, string userId, DateTime utcNow)
     {
@@ -92,16 +69,12 @@ public sealed class RefreshToken : IAuditableEntity
             return RefreshTokenRedemption.Invalidated;
         }
 
-        // <= rather than <: a token expiring exactly now is spent. The boundary is worth
-        // stating because the alternative gives a token one extra tick of life, which is
-        // the kind of detail that only ever shows up in a flaky test.
+        // Why <=: a token expiring exactly now is already spent.
         if (ExpiryDateUtc <= utcNow)
         {
             return RefreshTokenRedemption.Expired;
         }
 
-        // Binds the refresh token to the exact access token it was issued with, so a
-        // refresh token from one session cannot renew another session's access token.
         if (!string.Equals(JwtId, jwtId, StringComparison.Ordinal))
         {
             return RefreshTokenRedemption.WrongAccessToken;

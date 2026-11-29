@@ -7,16 +7,8 @@ namespace Modules.Users.Tests.Unit.Users;
 /// Pins the code and message of every error in <see cref="UserErrors"/>.
 /// </summary>
 /// <remarks>
-/// <para>
-/// An error code is a published contract: the API returns it in the problem-details body
-/// so a client can branch on a stable identifier, and logs are filtered by it. Because
-/// each code is built from <c>nameof</c>, renaming a factory method changes the contract
-/// without changing a single call site. These tests turn that into a failing build.
-/// </para>
-/// <para>
-/// They assert code and message only. The <c>ErrorType</c> — and therefore the HTTP status
-/// — is covered where it is actually observable, in the integration tests.
-/// </para>
+/// Codes are a client contract built from <c>nameof</c>, so renaming a method would change
+/// one silently. Status codes are covered by the integration tests.
 /// </remarks>
 public class UserErrorsTests
 {
@@ -42,8 +34,7 @@ public class UserErrorsTests
 
         Assert.Equal("Users.InvalidCredentials", error.Code);
 
-        // Deliberately says neither "no such user" nor "wrong password". If this message
-        // ever becomes specific, the login form becomes an account-enumeration oracle.
+        // Must not say which half was wrong.
         Assert.Equal("Invalid email or password.", error.Description);
     }
 
@@ -139,9 +130,7 @@ public class UserErrorsTests
     [Fact]
     public void UpdateFailed_ProducesAnEmptyMessage_WithNoIdentityErrors()
     {
-        // Identity can report a failure with an empty error collection. The catalogue must
-        // still produce a well-formed Error rather than throw, because the handler has
-        // already decided it is returning a failure by the time it calls this.
+        // Identity can fail with no errors; this must still produce an Error, not throw.
         var error = UserErrors.UpdateFailed([]);
 
         Assert.Equal("Users.UpdateFailed", error.Code);

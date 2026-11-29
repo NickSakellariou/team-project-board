@@ -8,12 +8,7 @@ namespace Modules.Users.Tests.Integration.Tests;
 /// <summary>
 /// Verifies that the claim-based policies actually gate the administrative endpoints.
 /// </summary>
-/// <remarks>
-/// The point of these tests is the 403s. It is easy to write an endpoint that looks
-/// protected — <c>RequireAuthorization(SomePolicy)</c> reads convincingly — while the
-/// policy was never registered or the claim never reaches the token, in which case the
-/// guard silently does nothing.
-/// </remarks>
+/// <remarks>The 403s are the point: a policy can look applied yet never be registered.</remarks>
 public class UserAuthorizationTests(UsersApiFactory factory) : BaseApiTest(factory)
 {
     [Fact]
@@ -177,9 +172,7 @@ public class UserAuthorizationTests(UsersApiFactory factory) : BaseApiTest(facto
             $"/api/users/{other.Id}",
             new UpdateUserRequest("Renamed By Someone Else"));
 
-        // Note what this means today: the endpoint requires users:update, so an ordinary
-        // user cannot edit their own profile either. Deliberate for now — there is no
-        // self-service profile endpoint — and worth failing loudly if that ever changes.
+        // So ordinary users can't edit their own profile either, for now (no self-service endpoint).
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 

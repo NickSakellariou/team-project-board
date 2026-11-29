@@ -17,8 +17,7 @@
         <PackageReference Include="coverlet.collector" />
     </ItemGroup>
 
-    <!-- References the Host, not the module: these tests drive the real application
-         through HTTP, exactly as a client would. -->
+    <!-- References the Host: these tests drive the real app over HTTP. -->
     <ItemGroup>
         <ProjectReference Include="..\..\TeamProjectBoard.Host\TeamProjectBoard.Host.csproj" />
     </ItemGroup>

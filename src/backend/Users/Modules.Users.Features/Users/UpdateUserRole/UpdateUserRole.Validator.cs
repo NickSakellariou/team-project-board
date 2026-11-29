@@ -13,10 +13,7 @@ public sealed class UpdateUserRoleRequestValidator : AbstractValidator<UpdateUse
     {
         RuleFor(request => request.Role)
             .NotEmpty().WithMessage("Role is required.")
-            // A structural check against the known set, so an obvious typo gets a clear
-            // 400 listing the valid values. The handler still asks RoleManager whether the
-            // role exists, because the database is the authority — this rule only makes
-            // the common mistake produce a better message.
+            // For a clear 400 on typos; the handler still checks the database.
             .Must(SystemRoles.All.Contains)
             .WithMessage($"Role must be one of: {string.Join(", ", SystemRoles.All)}.");
     }

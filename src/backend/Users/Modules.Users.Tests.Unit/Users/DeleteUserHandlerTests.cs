@@ -11,11 +11,6 @@ namespace Modules.Users.Tests.Unit.Users;
 /// <summary>
 /// Covers <see cref="DeleteUserHandler"/>.
 /// </summary>
-/// <remarks>
-/// The rule worth guarding here is the self-delete check. Its whole purpose is to stop an
-/// organisation removing its last admin, and it is one <c>if</c> away from being deleted
-/// by someone who reads it as a needless restriction.
-/// </remarks>
 public class DeleteUserHandlerTests
 {
     private const string CallerId = "admin-1";
@@ -53,9 +48,7 @@ public class DeleteUserHandlerTests
     {
         await CreateHandler().HandleAsync(CallerId, CallerId, CancellationToken.None);
 
-        // The guard has to come first. Reordering it after the lookup would still return
-        // the right error for an existing account, and would silently start returning
-        // NotFound to an admin whose own record had already gone.
+        // The guard must run before the lookup.
         await _userManager.DidNotReceive().FindByIdAsync(Arg.Any<string>());
         await _userManager.DidNotReceive().DeleteAsync(Arg.Any<User>());
     }

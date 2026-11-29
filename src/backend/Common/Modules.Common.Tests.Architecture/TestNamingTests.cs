@@ -6,22 +6,13 @@ namespace Modules.Common.Tests.Architecture;
 /// Asserts that every test in the solution is named <c>Action_Result_Condition</c>.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The convention and its reasoning are in <c>docs/concepts/testing-strategy.md</c>. These
-/// tests check its shape only — the part count, and which part holds the condition. Whether
-/// the action really is the thing under test is left to review.
-/// </para>
-/// <para>
-/// Why source files rather than reflection: the test projects are not referenced from here,
-/// and referencing them would pull every test dependency (Testcontainers included) into the
-/// one suite that is meant to run in a second with no Docker.
-/// </para>
+/// Checks shape only; see <c>docs/concepts/testing-strategy.md#naming</c>. Scans source
+/// because referencing the test projects would pull in Testcontainers.
 /// </remarks>
 public class TestNamingTests
 {
-    // Why a word list rather than "anything": the condition is the only part with a fixed
-    // opening, and that opening is what tells a condition apart from a result. The lookahead
-    // makes each one a whole word, so "Invalidates" never reads as "In" + "validates".
+    // The condition's opening word tells it apart from a result. The lookahead stops
+    // "Invalidates" reading as "In".
     private static readonly Regex ConditionOpening = new(
         "^(When|With|Without|For|As|After|Before|At|Past|From|If|Once|Even|Unless|While|During|On|In)(?=[A-Z0-9]|$)",
         RegexOptions.ExplicitCapture,
@@ -56,13 +47,7 @@ public class TestNamingTests
             string.Join(Environment.NewLine, violations));
     }
 
-    /// <summary>
-    /// The scan finds tests in every test project.
-    /// </summary>
-    /// <remarks>
-    /// Guards the rule above: a scan that silently found nothing — a moved folder, a changed
-    /// attribute — would pass it vacuously.
-    /// </remarks>
+    /// <summary>The scan finds tests in every test project, so the rule above can't pass vacuously.</summary>
     [Fact]
     public void TestScan_FindsTestsInEveryTestProject()
     {
@@ -114,8 +99,6 @@ public class TestNamingTests
         from Match match in TestMethod.Matches(File.ReadAllText(file.FullName))
         select (project.Name, file.Name, match.Groups["name"].Value);
 
-    // Test projects are named *.Tests.<Kind> by convention, wherever they sit under
-    // src/backend.
     private static IEnumerable<DirectoryInfo> TestProjectDirectories() =>
         BackendRoot()
             .EnumerateDirectories("*.Tests.*", SearchOption.AllDirectories)
@@ -126,8 +109,7 @@ public class TestNamingTests
     private static bool IsBuildOutput(FileInfo file) =>
         file.FullName.Split(PathSeparators).Any(segment => segment is "bin" or "obj");
 
-    // Walks up from the test binaries to the folder holding the solution file, so the scan
-    // works the same from an IDE, the command line and CI.
+    // Walks up to the solution folder, so it works from an IDE, the CLI and CI.
     private static DirectoryInfo BackendRoot()
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)

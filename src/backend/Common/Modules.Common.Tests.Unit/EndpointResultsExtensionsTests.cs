@@ -10,18 +10,8 @@ namespace Modules.Common.Tests.Unit;
 /// Covers <see cref="EndpointResultsExtensions"/>.
 /// </summary>
 /// <remarks>
-/// <para>
-/// This is the single seam between the domain's vocabulary of failure and HTTP's: the only
-/// place in the solution that decides a <see cref="ErrorType.NotFound"/> is a 404. Every
-/// endpoint in every module inherits whatever it says, so a one-line edit here silently
-/// changes the contract of the whole API.
-/// </para>
-/// <para>
-/// The integration suite proves two of these mappings end to end (a duplicate registration
-/// is a 409, an unknown user a 404). It cannot reach the rest, because no handler returns
-/// an <see cref="ErrorType.Unexpected"/> or a <see cref="ErrorType.Custom"/> yet — which is
-/// exactly why those branches are worth pinning down before one does.
-/// </para>
+/// The one place error types become status codes, so every endpoint depends on it. Covers
+/// types no handler returns yet.
 /// </remarks>
 public class EndpointResultsExtensionsTests
 {
@@ -50,8 +40,7 @@ public class EndpointResultsExtensionsTests
             Error.Conflict("Users.CannotDeleteSelf", "You cannot delete your own account.")
         }.ToProblem();
 
-        // HTTP allows exactly one status code. Handlers put the primary failure first, so
-        // "first wins" is the contract — not "most severe" or "last".
+        // One status code: handlers put the primary failure first.
         Assert.Equal(StatusCodes.Status404NotFound, StatusCodeOf(result));
     }
 
@@ -76,8 +65,7 @@ public class EndpointResultsExtensionsTests
     {
         var result = new[] { Error.NotFound("Users.NotFound", "User 'abc' was not found.") }.ToProblem();
 
-        // The code is the stable identifier a client branches on. Keying by the
-        // description instead would make every reworded message a breaking change.
+        // Clients branch on the code; rewording a description mustn't break them.
         Assert.True(ProblemDetailsOf(result).Errors.ContainsKey("Users.NotFound"));
     }
 
@@ -92,7 +80,7 @@ public class EndpointResultsExtensionsTests
 
         var errors = ProblemDetailsOf(result).Errors;
 
-        // Grouping is what stops the second failure being dropped when two share a code.
+        // Otherwise the second error with the same code would be dropped.
         var descriptions = Assert.Single(errors).Value;
         Assert.Equal(["Email is required.", "Password is required."], descriptions);
     }
@@ -102,9 +90,7 @@ public class EndpointResultsExtensionsTests
     {
         var result = Array.Empty<Error>().ToProblem();
 
-        // Unreachable through a Result, which cannot be a failure with no errors. If it
-        // ever happens the cause is a bug on the server, so it must not look like a 400
-        // that blames the caller.
+        // Can only be a server bug, so it mustn't look like a 400.
         Assert.Equal(StatusCodes.Status500InternalServerError, StatusCodeOf(result));
     }
 
@@ -141,9 +127,7 @@ public class EndpointResultsExtensionsTests
         _ => throw new ArgumentOutOfRangeException(nameof(type))
     };
 
-    // Asserted through the framework's result interfaces rather than a concrete result
-    // type, so a change in which IResult implementation Results.ValidationProblem returns
-    // does not break these tests.
+    // Via the framework's interfaces, so a different concrete IResult doesn't break these.
     private static int? StatusCodeOf(IResult result) =>
         Assert.IsAssignableFrom<IStatusCodeHttpResult>(result).StatusCode;
 

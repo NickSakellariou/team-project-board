@@ -5,16 +5,11 @@
         <IsAspireHost>true</IsAspireHost>
         <UserSecretsId>teamprojectboard-apphost</UserSecretsId>
 
-        <!-- Why relaxed here: the AppHost is orchestration config, not application code.
-             The Aspire SDK generates a Projects.* class per referenced project, and the
-             generated code does not satisfy our documentation and analysis rules. -->
+        <!-- Relaxed: Aspire's generated Projects.* classes don't meet our doc and analysis rules. -->
         <GenerateDocumentationFile>false</GenerateDocumentationFile>
         <AnalysisMode>Recommended</AnalysisMode>
 
-        <!-- Why ASPIRE010 is suppressed: since Aspire 13.6 the AppHost warns when it runs
-             without the Aspire CLI bundle. We start it with plain `dotnet run` and use none
-             of the features the bundle adds, so opting in would change how the AppHost
-             launches for no gain. Revisit if we adopt the `aspire` CLI. -->
+        <!-- ASPIRE010 (no Aspire CLI bundle): we run with plain dotnet run and need none of its features. -->
         <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
     </PropertyGroup>
 

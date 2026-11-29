@@ -3,12 +3,7 @@ namespace Modules.Users.Features.Users.Shared.Routes;
 /// <summary>
 /// Every route the Users module serves.
 /// </summary>
-/// <remarks>
-/// Slices are self-contained by design, which makes it easy to end up with
-/// <c>/api/users/{id}</c> in one file and <c>/api/user/{userId}</c> in another. Collecting
-/// the routes here is the one deliberate exception: the module's whole URL surface is
-/// visible in a single screen, and a base-path change is one edit.
-/// </remarks>
+/// <remarks>The one exception to self-contained slices, so routes stay consistent.</remarks>
 internal static class RouteConsts
 {
     private const string Base = "/api/users";

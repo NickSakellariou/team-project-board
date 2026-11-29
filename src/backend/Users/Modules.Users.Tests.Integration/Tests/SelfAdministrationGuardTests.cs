@@ -8,12 +8,7 @@ namespace Modules.Users.Tests.Integration.Tests;
 /// <summary>
 /// Verifies the two rules that stop an administrator locking everybody out.
 /// </summary>
-/// <remarks>
-/// An admin who deletes their own account, or demotes themselves, leaves an installation
-/// with no one able to promote anyone — a state no endpoint in the module can repair. The
-/// guards are one <c>if</c> each, and they read like paternalism to anyone who meets them
-/// without the context, which is exactly why they need a test with the reason attached.
-/// </remarks>
+/// <remarks>Without them the last admin could leave nobody able to promote anyone.</remarks>
 public class SelfAdministrationGuardTests(UsersApiFactory factory) : BaseApiTest(factory)
 {
     [Fact]

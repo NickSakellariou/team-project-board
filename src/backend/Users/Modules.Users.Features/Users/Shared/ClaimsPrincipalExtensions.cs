@@ -16,10 +16,8 @@ public static class ClaimsPrincipalExtensions
     /// <param name="principal">The caller, from <c>HttpContext.User</c>.</param>
     /// <returns>The user id, or null.</returns>
     /// <remarks>
-    /// Falls back to <see cref="ClaimTypes.NameIdentifier"/> because ASP.NET Core's JWT
-    /// handler rewrites the standard <c>sub</c> claim into that long WS-Federation URI by
-    /// default. Reading our own <c>userid</c> claim first keeps this independent of that
-    /// remapping.
+    /// Our <c>userid</c> claim first; falls back to <see cref="ClaimTypes.NameIdentifier"/>,
+    /// where the JWT handler remaps <c>sub</c>.
     /// </remarks>
     public static string? GetUserId(this ClaimsPrincipal principal)
     {

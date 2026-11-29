@@ -17,12 +17,7 @@ internal interface IGetCurrentUserHandler : IHandler
 /// <summary>
 /// Returns the signed-in user's profile.
 /// </summary>
-/// <remarks>
-/// The token already carries the id, email and roles, so this could be answered without a
-/// database read at all. It reads anyway: the token is a snapshot from up to
-/// <c>AccessTokenMinutes</c> ago, and a user who just changed their display name should
-/// see the new one rather than be told to sign in again.
-/// </remarks>
+/// <remarks>Reads the database rather than the token, which can be minutes stale.</remarks>
 internal sealed class GetCurrentUserHandler(UserManager<User> userManager) : IGetCurrentUserHandler
 {
     /// <inheritdoc />

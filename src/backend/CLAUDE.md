@@ -127,6 +127,9 @@ Documentation is a deliverable here, not an afterthought.
   `[SuppressMessage(..., Justification = "...")]`, a `#pragma` with a comment, or an entry
   in `.editorconfig` explaining the decision.
 - Comment the *why*, never the *what*.
+- **Keep every comment short.** A `<summary>` is one sentence; `<remarks>`, `// Why:` and
+  suppression reasons are one or two lines. Background that needs a paragraph belongs in
+  `docs/concepts/`; link to it rather than retell it in the code.
 
 ## Testing
 

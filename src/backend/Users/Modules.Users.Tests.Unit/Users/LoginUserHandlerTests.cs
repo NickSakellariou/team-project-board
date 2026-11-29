@@ -9,11 +9,6 @@ namespace Modules.Users.Tests.Unit.Users;
 /// <summary>
 /// Covers <see cref="LoginUserHandler"/>.
 /// </summary>
-/// <remarks>
-/// A good illustration of why the handler depends on <see cref="IAuthenticationService"/>
-/// rather than doing the work itself: these tests exercise the use case with no database,
-/// no cryptography and no configuration, in milliseconds.
-/// </remarks>
 public class LoginUserHandlerTests
 {
     private readonly IAuthenticationService _authenticationService = Substitute.For<IAuthenticationService>();

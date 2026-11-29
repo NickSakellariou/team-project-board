@@ -7,18 +7,8 @@ namespace Modules.Users.Domain.Errors;
 /// Every failure the Users module can return.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Collecting them in one file means the module's complete failure surface is readable at
-/// a glance, error codes stay consistent (<c>Users.Something</c>), and the wording of a
-/// message is changed in one place rather than hunted through handlers.
-/// </para>
-/// <para>
-/// It sits in Domain rather than Features because these are statements about users, not
-/// about a use case: <see cref="InvalidCredentials"/> is raised from Infrastructure and
-/// <see cref="NotFound"/> from four separate slices. Domain is the one layer all of them
-/// can see. Failures that are not about users — an unauthenticated request, say — belong
-/// in <see cref="Modules.Common.Domain.Errors.RequestErrors"/> instead.
-/// </para>
+/// In Domain because Features and Infrastructure both raise them. Failures not about users
+/// belong in <see cref="Modules.Common.Domain.Errors.RequestErrors"/>.
 /// </remarks>
 public static class UserErrors
 {
@@ -28,14 +18,8 @@ public static class UserErrors
     public static Error NotFound(string userId) =>
         Error.NotFound($"{Prefix}.{nameof(NotFound)}", $"User '{userId}' was not found.");
 
-    /// <summary>
-    /// The email or password is wrong.
-    /// </summary>
-    /// <remarks>
-    /// Why one error for both cases: replying "no such user" to an unknown email and
-    /// "wrong password" to a known one turns the login form into a tool for discovering
-    /// which addresses have accounts. The distinction is in the log, not the response.
-    /// </remarks>
+    /// <summary>The email or password is wrong.</summary>
+    /// <remarks>One error for both, so login can't reveal which emails have accounts.</remarks>
     public static Error InvalidCredentials() =>
         Error.Validation($"{Prefix}.{nameof(InvalidCredentials)}", "Invalid email or password.");
 
@@ -51,23 +35,13 @@ public static class UserErrors
     public static Error RoleNotFound(string roleName) =>
         Error.NotFound($"{Prefix}.{nameof(RoleNotFound)}", $"Role '{roleName}' was not found.");
 
-    /// <summary>
-    /// An admin tried to delete their own account.
-    /// </summary>
-    /// <remarks>
-    /// Not paternalism — it is the cheapest guard against an organisation locking itself
-    /// out by removing its last admin.
-    /// </remarks>
+    /// <summary>An admin tried to delete their own account.</summary>
+    /// <remarks>The cheapest guard against removing the last admin.</remarks>
     public static Error CannotDeleteSelf() =>
         Error.Conflict($"{Prefix}.{nameof(CannotDeleteSelf)}", "You cannot delete your own account.");
 
-    /// <summary>
-    /// An admin tried to change their own system role.
-    /// </summary>
-    /// <remarks>
-    /// The same lockout guard as <see cref="CannotDeleteSelf"/>: a last admin who demotes
-    /// themselves leaves nobody able to promote anyone.
-    /// </remarks>
+    /// <summary>An admin tried to change their own system role.</summary>
+    /// <remarks>Same guard as <see cref="CannotDeleteSelf"/>.</remarks>
     public static Error CannotChangeOwnRole() =>
         Error.Conflict($"{Prefix}.{nameof(CannotChangeOwnRole)}", "You cannot change your own role.");
 
@@ -87,9 +61,7 @@ public static class UserErrors
     public static Error RoleUpdateFailed(IEnumerable<IdentityError> identityErrors) =>
         Error.Failure($"{Prefix}.{nameof(RoleUpdateFailed)}", Describe(identityErrors));
 
-    // Identity reports failures as a collection of IdentityError, each with its own code
-    // and description ("PasswordTooShort", "DuplicateEmail"). Flattening them into one
-    // description keeps our Error a single value while preserving what Identity said.
+    // Flattens Identity's error list into one description.
     private static string Describe(IEnumerable<IdentityError> identityErrors) =>
         string.Join(" ", identityErrors.Select(error => error.Description));
 }

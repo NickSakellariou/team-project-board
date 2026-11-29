@@ -10,22 +10,11 @@ namespace Microsoft.Extensions.Hosting;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Aspire calls this the "service defaults" project. In a real distributed system it
-/// would be referenced by every service so they all get identical health checks, retry
-/// behaviour and telemetry — the cross-cutting concerns you would otherwise copy-paste
-/// and then let drift apart.
+/// One service today; kept as the shape Aspire expects and the place a future service plugs in.
 /// </para>
 /// <para>
-/// We have one service today, so this looks like indirection for its own sake. It is kept
-/// because it is where the SignalR service or a background worker would plug in later,
-/// and because it is the shape Aspire tooling expects.
-/// </para>
-/// <para>
-/// Note what is <b>not</b> here: OpenTelemetry. The stock Aspire template configures it in
-/// this file, but our modules need tracing to include their own activity sources and
-/// Npgsql, so it all lives in one place — <c>AddCoreInfrastructure</c> in
-/// Modules.Common.Infrastructure. Configuring it in both would register the instrumentation
-/// twice and duplicate every span.
+/// OpenTelemetry is deliberately not here: <c>AddCoreInfrastructure</c> owns it, and
+/// configuring it twice would duplicate every span.
 /// </para>
 /// </remarks>
 public static class ServiceDefaultsExtensions
@@ -46,14 +35,12 @@ public static class ServiceDefaultsExtensions
 
         builder.AddDefaultHealthChecks();
 
-        // Service discovery lets code say "http://api" instead of "http://localhost:5193".
-        // Aspire injects the real address at run time, so ports never appear in source.
+        // Lets code use "http://api"; Aspire supplies the real address.
         builder.Services.AddServiceDiscovery();
 
         builder.Services.ConfigureHttpClientDefaults(http =>
         {
-            // Retries with exponential backoff, a circuit breaker and a timeout, applied
-            // to every HttpClient. Transient network failures are normal, not exceptional.
+            // Retries, circuit breaker and timeout on every HttpClient.
             http.AddStandardResilienceHandler();
             http.AddServiceDiscovery();
         });
@@ -85,15 +72,11 @@ public static class ServiceDefaultsExtensions
     /// <returns>The same application, for chaining.</returns>
     /// <remarks>
     /// <para>
-    /// Two endpoints, because they answer different questions. <c>/alive</c> asks "is the
-    /// process running?" — if it fails, restart the container. <c>/health</c> asks "can it
-    /// serve traffic?", including its dependencies — if it fails, stop routing requests
-    /// here but do not restart, because a restart will not fix a database that is down.
+    /// <c>/alive</c>: is the process running (restart if not). <c>/health</c>: can it serve
+    /// traffic, dependencies included (stop routing if not).
     /// </para>
     /// <para>
-    /// Development only: these endpoints report dependency names and failure reasons, which
-    /// is reconnaissance for an attacker. Exposing them in production needs authentication
-    /// or a port only the orchestrator can reach.
+    /// Development only: they reveal dependency names and failures to anyone who asks.
     /// </para>
     /// </remarks>
     public static WebApplication MapDefaultEndpoints(this WebApplication app)

@@ -28,11 +28,7 @@ public class CommonApplicationLogsTests
     /// <summary>
     /// The use case and the failures are separate structured fields, not one sentence.
     /// </summary>
-    /// <remarks>
-    /// The whole reason this event exists once rather than once per slice. If the template
-    /// were ever interpolated the rendered line would look identical and
-    /// "show me every failed registration" would stop returning anything.
-    /// </remarks>
+    /// <remarks>An interpolated template would look the same but break per-use-case queries.</remarks>
     [Fact]
     public void ValidationFailed_RecordsTheContextAndTheErrorsAsSeparateFields()
     {
@@ -50,7 +46,7 @@ public class CommonApplicationLogsTests
                      string.Equals(field.Value, "Email: Must be a valid email address.", StringComparison.Ordinal));
     }
 
-    /// <summary>Every event in the catalogue is pinned by a test above.</summary>
+    /// <summary>Every event in the catalogue has a test above, found by its <c>&lt;EventName&gt;_</c> prefix.</summary>
     [Fact]
     public void EveryEvent_HasATest()
     {

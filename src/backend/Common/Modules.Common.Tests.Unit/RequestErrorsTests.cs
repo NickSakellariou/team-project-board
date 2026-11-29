@@ -5,12 +5,7 @@ namespace Modules.Common.Tests.Unit;
 /// <summary>
 /// Pins the code and message of every error in <see cref="RequestErrors"/>.
 /// </summary>
-/// <remarks>
-/// An error code is a published contract: clients branch on it, and logs and dashboards
-/// are filtered by it. Renaming a factory method silently changes the code, because the
-/// code is built from <c>nameof</c>. These tests make that a failing build instead of a
-/// frontend that stops recognising a failure.
-/// </remarks>
+/// <remarks>Codes are a client contract built from <c>nameof</c>, so a rename would change one silently.</remarks>
 public class RequestErrorsTests
 {
     [Fact]

@@ -20,9 +20,8 @@ internal interface IRegisterUserHandler : IHandler
 /// Creates a user account and grants it the default <see cref="SystemRoles.User"/> role.
 /// </summary>
 /// <remarks>
-/// Business rules: an email may be registered once, the password must meet the policy set
-/// in <c>AddUsersIdentity</c>, and every new account is an ordinary user — the Admin role
-/// is only ever granted by an existing admin, never self-assigned at registration.
+/// Business rule: one account per email, and every new account is an ordinary user; only an
+/// admin grants Admin.
 /// </remarks>
 internal sealed class RegisterUserHandler(
     UserManager<User> userManager,
@@ -37,17 +36,12 @@ internal sealed class RegisterUserHandler(
         {
             Id = Guid.NewGuid().ToString(),
             Email = request.Email,
-            // Identity requires a UserName and treats it as the login identifier. We log
-            // in by email, so the two are the same value; leaving UserName unset would
-            // fail Identity's own validation.
+            // Identity requires a UserName; we log in by email.
             UserName = request.Email,
             DisplayName = request.DisplayName
         };
 
-        // CreateAsync does more than an INSERT: it normalizes the email and username,
-        // hashes the password with PBKDF2, generates the security and concurrency stamps,
-        // and runs Identity's own validators (unique email, password policy). This is the
-        // work we would otherwise be writing — and getting subtly wrong.
+        // Also hashes the password and enforces unique email and the password policy.
         var createResult = await userManager.CreateAsync(user, request.Password);
         if (!createResult.Succeeded)
         {
@@ -61,13 +55,8 @@ internal sealed class RegisterUserHandler(
         var roleResult = await userManager.AddToRoleAsync(user, SystemRoles.User);
         if (!roleResult.Succeeded)
         {
-            // The account exists but has no role, which would leave it in a half-created
-            // state. Removing it keeps registration all-or-nothing.
-            //
-            // A real transaction would be better. It is not straightforward here because
-            // UserManager owns its own SaveChanges calls, so the compensating delete is
-            // the pragmatic choice — and this path only fires if role seeding failed,
-            // which means the application is misconfigured anyway.
+            // Compensating delete keeps registration all-or-nothing. (UserManager saves on
+            // its own, so a transaction isn't simple; this only fires if seeding failed.)
             await userManager.DeleteAsync(user);
 
             logger.DefaultRoleAssignmentFailed(user.Id);

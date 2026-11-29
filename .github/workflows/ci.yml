@@ -1,15 +1,13 @@
 name: CI
 
-# Why both triggers: the pull_request run is the gate on merging, and the push run on
-# develop catches anything that reached the branch another way.
+# PRs gate merging; push catches anything that reached the branch another way.
 on:
   push:
     branches: [develop, main]
   pull_request:
     branches: [develop, main]
 
-# A new push to the same branch makes the previous run's answer irrelevant, so cancel it
-# rather than queue behind it.
+# A newer push makes the older run irrelevant.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -20,8 +18,7 @@ permissions:
 jobs:
   build-and-test:
     name: Build and test
-    # ubuntu-latest ships with Docker running, which the integration suite needs:
-    # Testcontainers starts a real Postgres and the tests fail without it.
+    # Has Docker, which Testcontainers needs.
     runs-on: ubuntu-latest
 
     steps:
@@ -32,8 +29,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      # Keyed on the lock-free central package list: every version in the solution is
-      # declared in Directory.Packages.props, so it changes exactly when the graph does.
+      # Directory.Packages.props holds every version, so it's the right cache key.
       - name: Cache NuGet packages
         uses: actions/cache@v4
         with:
@@ -44,9 +40,7 @@ jobs:
       - name: Restore
         run: dotnet restore src/backend/TeamProjectBoard.slnx
 
-      # Release, because TreatWarningsAsErrors plus AnalysisMode=All means the build is
-      # the first reviewer — and a warning that only appears in Release would otherwise
-      # reach the branch unnoticed.
+      # Release, so Release-only warnings fail here too.
       - name: Build
         run: dotnet build src/backend/TeamProjectBoard.slnx --configuration Release --no-restore
 
@@ -58,7 +52,7 @@ jobs:
           --logger "trx;LogFileName=test-results.trx"
           --results-directory ${{ github.workspace }}/test-results
 
-      # if: always() so a failed run still uploads the results that explain why.
+      # Also on failure, which is when they're needed.
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4

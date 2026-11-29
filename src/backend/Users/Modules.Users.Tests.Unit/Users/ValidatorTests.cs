@@ -9,11 +9,6 @@ namespace Modules.Users.Tests.Unit.Users;
 /// <summary>
 /// Covers the FluentValidation rules.
 /// </summary>
-/// <remarks>
-/// Validators are pure functions over a request object, which makes them the cheapest
-/// thing in the codebase to test and the easiest to get subtly wrong — an inverted rule
-/// looks identical to a correct one at a glance.
-/// </remarks>
 public class ValidatorTests
 {
     private readonly RegisterUserRequestValidator _registerValidator = new();
@@ -47,8 +42,7 @@ public class ValidatorTests
     [Fact]
     public void RegisterUser_Fails_WithAnExcessivelyLongPassword()
     {
-        // Guards the upper bound: hashing is deliberately slow, so an unbounded password
-        // is a cheap way to make the server do expensive work.
+        // Hashing is slow, so an unbounded password is a cheap DoS.
         var request = new RegisterUserRequest("nick@example.com", new string('a', 200), "Nick");
 
         Assert.False(_registerValidator.Validate(request).IsValid);
@@ -57,8 +51,7 @@ public class ValidatorTests
     [Fact]
     public void LoginUser_DoesNotEnforceThePasswordPolicy()
     {
-        // Intentional: applying the current policy at login would lock out users whose
-        // password predates a policy change, and would leak the policy to anyone probing.
+        // Would lock out passwords set under an older policy.
         var result = _loginValidator.Validate(new LoginUserRequest("nick@example.com", "short"));
 
         Assert.True(result.IsValid);
@@ -78,8 +71,7 @@ public class ValidatorTests
     [InlineData("", false)]
     public void UpdateUserRole_AcceptsOnlyKnownRoles(string role, bool expectedValid)
     {
-        // "admin" fails on purpose: role comparison is case-sensitive, so accepting a
-        // lower-case variant here would produce a request the handler then rejects.
+        // Role names are case-sensitive.
         var result = _roleValidator.Validate(new UpdateUserRoleRequest(role));
 
         Assert.Equal(expectedValid, result.IsValid);
@@ -96,16 +88,14 @@ public class ValidatorTests
     [InlineData("   ")]
     public void UpdateUser_Fails_WithABlankDisplayName(string displayName)
     {
-        // A whitespace-only name passes a naive null check and then renders as an empty
-        // label everywhere the frontend shows it.
+        // Whitespace-only would render as an empty label.
         Assert.False(_updateValidator.Validate(new UpdateUserRequest(displayName)).IsValid);
     }
 
     [Fact]
     public void UpdateUser_Passes_AtTheLengthLimit()
     {
-        // The boundary in both directions, because an off-by-one here is invisible until
-        // someone with a long name is rejected.
+        // Both sides of the boundary.
         Assert.True(_updateValidator.Validate(new UpdateUserRequest(new string('a', 128))).IsValid);
     }
 
@@ -127,9 +117,7 @@ public class ValidatorTests
     [InlineData("", "")]
     public void RefreshToken_Fails_WithAMissingToken(string accessToken, string refreshToken)
     {
-        // Both halves are required. Letting an empty access token through would send it to
-        // the signature check, which rejects it anyway — but as a generic failure, after
-        // the work of parsing it.
+        // Both halves are required.
         var result = _refreshValidator.Validate(new RefreshTokenRequest(accessToken, refreshToken));
 
         Assert.False(result.IsValid);

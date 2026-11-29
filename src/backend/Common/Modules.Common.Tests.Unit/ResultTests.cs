@@ -5,11 +5,7 @@ namespace Modules.Common.Tests.Unit;
 /// <summary>
 /// Covers <see cref="Result{TValue}"/>, the type every handler in the solution returns.
 /// </summary>
-/// <remarks>
-/// Worth testing thoroughly despite being small: a bug here is a bug in every feature.
-/// The invariant these tests protect is that a result is always exactly one of success or
-/// failure — never both, never neither.
-/// </remarks>
+/// <remarks>Invariant: a result is exactly one of success or failure.</remarks>
 public class ResultTests
 {
     [Fact]

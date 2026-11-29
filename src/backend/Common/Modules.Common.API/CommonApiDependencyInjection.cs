@@ -32,9 +32,7 @@ public static class CommonApiDependencyInjection
                     Version = "v1"
                 });
 
-                // Why declare the scheme at all: without it Swagger UI has no "Authorize"
-                // button, and every secured endpoint returns 401 when tried from the
-                // browser. This is purely documentation — it does not enforce anything.
+                // Gives Swagger UI its "Authorize" button. Documentation only.
                 options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
                 {
                     In = ParameterLocation.Header,
@@ -51,17 +49,12 @@ public static class CommonApiDependencyInjection
                 });
             });
 
-        // AddProblemDetails makes ASP.NET Core return RFC 7807 bodies for framework-level
-        // failures (404, 415, 400 from model binding) so they match the shape our own
-        // Result-to-problem mapping produces. Without it a client sees two different error
-        // formats depending on where the failure happened.
+        // Framework errors use the same problem-details shape as ours.
         services
             .AddExceptionHandler<GlobalExceptionHandler>()
             .AddProblemDetails();
 
-        // Why: enums serialize as their integer value by default, so a role would appear
-        // as 0 in JSON. The converter emits "Admin" instead — self-describing to the
-        // frontend and stable if the enum is ever reordered.
+        // Why: enums as names ("Admin"), not integers.
         services.Configure<JsonOptions>(options =>
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
@@ -76,8 +69,7 @@ public static class CommonApiDependencyInjection
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        // Reading configuration rather than hard-coding sinks means log levels and
-        // destinations change with an appsettings edit, no rebuild.
+        // From configuration, so levels and sinks change without a rebuild.
         builder.Host.UseSerilog((context, loggerConfiguration) =>
             loggerConfiguration.ReadFrom.Configuration(context.Configuration));
     }

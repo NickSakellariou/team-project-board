@@ -11,13 +11,7 @@ namespace Modules.Users.Tests.Unit.Users;
 /// <summary>
 /// Covers <see cref="RegisterUserHandler"/>.
 /// </summary>
-/// <remarks>
-/// The integration suite proves a registered account comes back holding only the User
-/// role. What it cannot reach is the rollback: role assignment failing after the account
-/// was already created. That path leaves a user with no role at all if the compensating
-/// delete is ever dropped, and it only fires when the application is misconfigured — so it
-/// would not be noticed until it mattered.
-/// </remarks>
+/// <remarks>Mainly for the rollback path, which the integration suite can't reach.</remarks>
 public class RegisterUserHandlerTests
 {
     private readonly UserManager<User> _userManager = IdentitySubstitutes.UserManager();
@@ -130,9 +124,7 @@ public class RegisterUserHandlerTests
         Assert.True(result.IsError);
         Assert.Equal("Users.RegistrationFailed", result.FirstError.Code);
 
-        // Registration is all-or-nothing. Without the compensating delete the account
-        // survives with no role, which means it can log in and then fail every
-        // authorization check — a state nothing else in the module knows how to repair.
+        // All-or-nothing: no account may survive without a role.
         Assert.NotNull(created);
         await _userManager.Received(1).DeleteAsync(created);
     }

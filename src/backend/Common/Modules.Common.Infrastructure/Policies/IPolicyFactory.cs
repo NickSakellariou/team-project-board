@@ -6,16 +6,8 @@ namespace Modules.Common.Infrastructure.Policies;
 /// Supplies the authorization policies owned by one module.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Authorization policies are normally all declared in <c>Program.cs</c>, which puts a
-/// module's access rules in a file the module does not own — the boundary leaks, and the
-/// host grows a line for every permission anyone adds.
-/// </para>
-/// <para>
-/// Instead each module implements this interface, and
-/// <see cref="AuthorizationConfigureOptions"/> collects them all at startup. A module
-/// defines its own permissions and the host never learns their names.
-/// </para>
+/// Lets each module own its permissions instead of listing them in <c>Program.cs</c>.
+/// Collected by <see cref="AuthorizationConfigureOptions"/>.
 /// </remarks>
 public interface IPolicyFactory
 {

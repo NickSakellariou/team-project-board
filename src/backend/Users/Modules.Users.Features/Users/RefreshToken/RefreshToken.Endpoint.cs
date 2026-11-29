@@ -22,11 +22,7 @@ public sealed record RefreshTokenResponse(string AccessToken, string RefreshToke
 /// <summary>
 /// <c>POST /api/users/refresh</c> — trades an expired token pair for a fresh one.
 /// </summary>
-/// <remarks>
-/// Anonymous, and necessarily so: the caller's access token has expired, so the JWT
-/// middleware would reject the request before it ever reached this endpoint. The
-/// credentials being checked are the two tokens in the body, not the Authorization header.
-/// </remarks>
+/// <remarks>Anonymous: the access token is expired, so the credentials are the two tokens in the body.</remarks>
 public sealed class RefreshTokenEndpoint : IApiEndpoint
 {
     /// <inheritdoc />

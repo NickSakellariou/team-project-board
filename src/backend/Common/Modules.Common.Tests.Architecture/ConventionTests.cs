@@ -8,9 +8,7 @@ namespace Modules.Common.Tests.Architecture;
 /// Asserts the naming and visibility conventions that the startup assembly scans rely on.
 /// </summary>
 /// <remarks>
-/// Endpoints, handlers and validators are wired up by reflection, so a class that does not
-/// follow the convention is not a compile error — it is an endpoint that silently does not
-/// exist, discovered when someone calls it. These tests turn that into a build failure.
+/// Registration is by reflection, so a misnamed class silently isn't wired up. These make it a build failure.
 /// </remarks>
 public class ConventionTests
 {
@@ -44,14 +42,7 @@ public class ConventionTests
         Assert.True(result.IsSuccessful, FormatFailure(result));
     }
 
-    /// <summary>
-    /// Handler implementations must be sealed.
-    /// </summary>
-    /// <remarks>
-    /// A handler is a leaf: nothing derives from it, and inheritance between use cases
-    /// would be a design mistake. Sealing states that and lets the JIT devirtualize its
-    /// calls for free.
-    /// </remarks>
+    /// <summary>Handler implementations must be sealed: use cases don't inherit from each other.</summary>
     [Fact]
     public void Handlers_ShouldBeSealed()
     {
@@ -67,14 +58,7 @@ public class ConventionTests
         Assert.True(result.IsSuccessful, FormatFailure(result));
     }
 
-    /// <summary>
-    /// Handler implementations must not be public.
-    /// </summary>
-    /// <remarks>
-    /// A handler is an internal detail of its module, reached through its own interface.
-    /// Making one public invites another module to call it directly and bypass the
-    /// PublicApi boundary entirely.
-    /// </remarks>
+    /// <summary>Handler implementations must not be public, or other modules could bypass PublicApi.</summary>
     [Fact]
     public void Handlers_ShouldNotBePublic()
     {
@@ -90,13 +74,7 @@ public class ConventionTests
         Assert.True(result.IsSuccessful, FormatFailure(result));
     }
 
-    /// <summary>
-    /// Every slice with an endpoint must have a handler.
-    /// </summary>
-    /// <remarks>
-    /// Catches the half-finished slice: an endpoint whose handler was never written, or
-    /// whose handler was renamed out of the convention and so is no longer registered.
-    /// </remarks>
+    /// <summary>Every slice with an endpoint must have a handler.</summary>
     [Fact]
     public void EveryEndpoint_ShouldHaveAMatchingHandler()
     {

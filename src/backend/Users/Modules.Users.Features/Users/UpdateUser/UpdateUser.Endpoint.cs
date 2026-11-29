@@ -12,11 +12,7 @@ namespace Modules.Users.Features.Users.UpdateUser;
 
 /// <summary>The body of an update request.</summary>
 /// <param name="DisplayName">The new display name.</param>
-/// <remarks>
-/// Only the display name. Email is the login identifier, so changing it needs a
-/// confirmation flow rather than a PUT; password changes need the current password. Both
-/// are slices of their own when they are needed.
-/// </remarks>
+/// <remarks>Email and password changes need their own flows, so they aren't here.</remarks>
 public sealed record UpdateUserRequest(string DisplayName);
 
 /// <summary>

@@ -8,11 +8,7 @@ namespace Modules.Users.Features.InternalApi;
 /// <summary>
 /// Implements <see cref="IUserModuleApi"/> for in-process callers.
 /// </summary>
-/// <remarks>
-/// Internal, so no other module can reference the class — only the interface in the
-/// PublicApi project, which is what keeps the boundary enforceable rather than merely
-/// documented.
-/// </remarks>
+/// <remarks>Internal: other modules see only the interface.</remarks>
 internal sealed class UserModuleApi(UsersDbContext dbContext) : IUserModuleApi
 {
     /// <inheritdoc />

@@ -17,22 +17,9 @@ public static class Result
 /// </summary>
 /// <typeparam name="TValue">The type returned when the operation succeeds.</typeparam>
 /// <remarks>
-/// <para>
-/// This is the return type of every handler in the solution. It makes failure part of a
-/// method's signature: a caller can see from <c>Task&lt;Result&lt;UserResponse&gt;&gt;</c>
-/// that the operation can fail, which a <c>Task&lt;UserResponse&gt;</c> that throws does
-/// not tell them. See docs/concepts/result-pattern.md.
-/// </para>
-/// <para>
-/// Exceptions are still used — but only for genuinely exceptional situations (the
-/// database is unreachable, a bug), which <c>GlobalExceptionHandler</c> turns into a 500.
-/// "This email is already taken" is an expected outcome, not an exception.
-/// </para>
-/// <para>
-/// Construction goes through the implicit conversions in Result.ImplicitConverters.cs, so
-/// a handler writes <c>return someValue;</c> or <c>return UserErrors.NotFound(id);</c> and
-/// never mentions this type by name.
-/// </para>
+/// Every handler returns one; exceptions are for bugs and outages. Built through implicit
+/// conversions (<c>return value;</c> or <c>return error;</c>). See
+/// <c>docs/concepts/result-pattern.md</c>.
 /// </remarks>
 [SuppressMessage("Style", "IDE0032:Use auto property",
     Justification = "The backing field is read directly by Value, which guards access with IsError.")]
@@ -82,9 +69,7 @@ public readonly partial record struct Result<TValue> : IResult<TValue>
     /// <exception cref="InvalidOperationException">The result is a failure.</exception>
     public TValue? Value =>
         IsError
-            // Why: throwing here rather than returning default turns "forgot to check
-            // IsError" into an immediate, obvious failure instead of a silent null that
-            // surfaces somewhere unrelated.
+            // Why throw: a forgotten IsError check fails here, not as a null somewhere else.
             ? throw new InvalidOperationException(
                 "Value cannot be read when the result has errors. Check IsSuccess or IsError first.")
             : _value;

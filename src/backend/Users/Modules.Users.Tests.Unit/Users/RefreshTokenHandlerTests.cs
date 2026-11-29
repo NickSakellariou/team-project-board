@@ -9,11 +9,7 @@ namespace Modules.Users.Tests.Unit.Users;
 /// <summary>
 /// Covers <see cref="RefreshTokenHandler"/>.
 /// </summary>
-/// <remarks>
-/// The handler is a thin translation between the service's tokens and the endpoint's
-/// response, so these tests guard the two things a translation gets wrong: dropping the
-/// errors, and pairing up the wrong fields.
-/// </remarks>
+/// <remarks>A thin translation: guards against dropped errors and swapped fields.</remarks>
 public class RefreshTokenHandlerTests
 {
     private readonly IAuthenticationService _authenticationService = Substitute.For<IAuthenticationService>();

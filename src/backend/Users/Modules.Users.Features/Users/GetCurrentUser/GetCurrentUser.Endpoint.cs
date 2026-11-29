@@ -12,11 +12,7 @@ namespace Modules.Users.Features.Users.GetCurrentUser;
 /// <summary>
 /// <c>GET /api/users/me</c> — returns the signed-in user.
 /// </summary>
-/// <remarks>
-/// The one endpoint with no route parameter and no request body: its input is the identity
-/// on the token. That is deliberate — a client asking "who am I?" must not be able to
-/// answer "someone else" by changing a URL.
-/// </remarks>
+/// <remarks>Takes its input from the token only, so no URL can make it someone else.</remarks>
 public sealed class GetCurrentUserEndpoint : IApiEndpoint
 {
     /// <inheritdoc />
@@ -25,8 +21,7 @@ public sealed class GetCurrentUserEndpoint : IApiEndpoint
         ArgumentNullException.ThrowIfNull(app);
 
         app.MapGet(RouteConsts.Me, HandleAsync)
-            // RequireAuthorization with no policy means "any valid token will do". Every
-            // signed-in user may read their own record, whatever their role.
+            // No policy: any valid token.
             .RequireAuthorization()
             .WithTags(RouteConsts.Tag)
             .WithSummary("Get the currently authenticated user.")
@@ -42,10 +37,7 @@ public sealed class GetCurrentUserEndpoint : IApiEndpoint
         var userId = principal.GetUserId();
         if (string.IsNullOrEmpty(userId))
         {
-            // Should be unreachable: RequireAuthorization has already rejected anonymous
-            // callers. It fires only if a token validated but carried no user id, which
-            // would mean a bug in token creation — worth failing loudly rather than
-            // dereferencing null.
+            // Unreachable unless a valid token lacks a user id (a token-creation bug).
             return RequestErrors.NotAuthenticated().ToProblemResult();
         }
 

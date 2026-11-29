@@ -22,10 +22,7 @@ namespace Modules.Users.Infrastructure.Authorization;
 /// <summary>
 /// Issues JWT access tokens and manages rotating refresh tokens.
 /// </summary>
-/// <remarks>
-/// The one place in the solution that knows how a token is built. See
-/// docs/concepts/authentication-and-jwt.md for the concepts behind it.
-/// </remarks>
+/// <remarks>See <c>docs/concepts/authentication-and-jwt.md</c>.</remarks>
 internal sealed class AuthenticationService(
     UserManager<User> userManager,
     RoleManager<Role> roleManager,
@@ -48,10 +45,7 @@ internal sealed class AuthenticationService(
         var user = await userManager.FindByEmailAsync(email);
         if (user is null)
         {
-            // Why check the password anyway when there is no user: without it, a missing
-            // account returns in microseconds and a wrong password takes the ~100ms a
-            // hash verification costs. That timing difference alone reveals which emails
-            // are registered. Doing the work regardless keeps the two paths comparable.
+            // Why hash anyway: otherwise the response time reveals which emails exist.
             await VerifyPasswordAgainstDummyHashAsync(password);
 
             logger.LoginAttemptedForUnknownEmail(email);
@@ -66,9 +60,7 @@ internal sealed class AuthenticationService(
 
         if (!await userManager.CheckPasswordAsync(user, password))
         {
-            // Records the failure and locks the account once the threshold is reached.
-            // Without this call the lockout settings configured in DI do nothing —
-            // CheckPasswordAsync only verifies, it does not count.
+            // Why: CheckPasswordAsync doesn't count failures, so without this lockout never triggers.
             await userManager.AccessFailedAsync(user);
 
             logger.LoginFailed(user.Id);
@@ -88,9 +80,7 @@ internal sealed class AuthenticationService(
         string refreshToken,
         CancellationToken cancellationToken)
     {
-        // The access token is expected to be expired here — that is the whole point of
-        // refreshing. Its signature must still be valid, which proves we issued it, so we
-        // validate everything except the lifetime.
+        // The access token is expected to be expired; everything but its lifetime is validated.
         var principal = GetPrincipalFromExpiredToken(accessToken);
         if (principal is null)
         {
@@ -123,14 +113,7 @@ internal sealed class AuthenticationService(
         return await IssueTokensAsync(user, storedToken, cancellationToken);
     }
 
-    /// <summary>
-    /// Turns the token's own verdict into an error, and performs the one reaction a
-    /// verdict calls for.
-    /// </summary>
-    /// <remarks>
-    /// The rules themselves live on <see cref="RefreshToken.CanBeRedeemedBy"/>. What is
-    /// left here is what only a service can do: log, and cut off a compromised chain.
-    /// </remarks>
+    // Turns RefreshToken.CanBeRedeemedBy's verdict into an error; logs, and on a replay cuts off the chain.
     private async Task<Error?> ValidateStoredTokenAsync(
         RefreshToken? storedToken,
         string jwtId,
@@ -139,7 +122,6 @@ internal sealed class AuthenticationService(
     {
         if (storedToken is null)
         {
-            // Not a rule about a token — there is no token — so it stays out of the entity.
             logger.RefreshTokenNotFound(userId);
             return UserErrors.InvalidToken();
         }
@@ -150,10 +132,7 @@ internal sealed class AuthenticationService(
                 return null;
 
             case RefreshTokenRedemption.Replayed:
-                // A used token coming back means either a buggy client or a stolen token
-                // being replayed. We cannot tell which, so we assume the worst and cut off
-                // the whole chain: the legitimate user is logged out and has to sign in
-                // again, which is the right trade against leaving an attacker's session alive.
+                // Buggy client or stolen token: we can't tell, so end every session for the user.
                 logger.RefreshTokenReplayDetected(storedToken.UserId);
 
                 await InvalidateAllTokensForUserAsync(storedToken.UserId, cancellationToken);
@@ -165,8 +144,6 @@ internal sealed class AuthenticationService(
                 return UserErrors.InvalidToken();
 
             default:
-                // Invalidated, Expired and WrongUser are ordinary rejections: the client is
-                // told the same thing as every other failure, and there is nothing to do.
                 return UserErrors.InvalidToken();
         }
     }
@@ -181,8 +158,7 @@ internal sealed class AuthenticationService(
 
         var accessToken = await BuildAccessTokenAsync(user, jwtId, expiresAtUtc);
 
-        // Rotation: the token just used is marked spent rather than deleted, so a replay
-        // is detectable. See RefreshToken's remarks.
+        // Rotation: spent, not deleted, so a replay is detectable.
         if (previousRefreshToken is not null)
         {
             previousRefreshToken.MarkUsed();
@@ -198,8 +174,7 @@ internal sealed class AuthenticationService(
 
         dbContext.RefreshTokens.Add(refreshToken);
 
-        // One SaveChanges for both the rotation and the new token, so a crash between them
-        // cannot leave a user with no valid refresh token at all.
+        // One SaveChanges, so a crash can't leave the user with no valid refresh token.
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return new AuthenticationTokens(accessToken, refreshToken.Token, expiresAtUtc);
@@ -209,31 +184,22 @@ internal sealed class AuthenticationService(
     {
         var claims = new List<Claim>
         {
-            // `sub` (subject) is the standard claim for "who this token is about".
             new(JwtRegisteredClaimNames.Sub, user.Id),
-            // `jti` (JWT id) uniquely identifies this token; the refresh row points at it.
+            // The refresh token row points at this id.
             new(JwtRegisteredClaimNames.Jti, jwtId),
             new(JwtRegisteredClaimNames.Email, user.Email ?? string.Empty),
-            // Why duplicate the id in our own claim: ASP.NET Core's JWT handler remaps
-            // `sub` to a long WS-Federation URI claim type by default, which makes reading
-            // it from ClaimsPrincipal awkward and version-dependent. Our own name is stable.
+            // Why our own id claim: the JWT handler remaps `sub` to a long URI claim type.
             new(UserIdClaimType, user.Id),
             new(ClaimTypes.NameIdentifier, user.Id)
         };
 
-        // The user's roles go in the token so authorization needs no database read...
+        // Roles and their permission claims go in the token, so authorization needs no
+        // database read. The cost: a permission change waits for the next access token.
         var roles = await userManager.GetRolesAsync(user);
         foreach (var roleName in roles)
         {
             claims.Add(new Claim(ClaimTypes.Role, roleName));
 
-            // ...and so do the permissions those roles carry, which is what the
-            // users:read / users:update policies actually check. Flattening them into the
-            // token at issue time is what makes each subsequent request a signature check
-            // and nothing more.
-            //
-            // The cost of that speed: a permission change does not take effect until the
-            // user's next access token, up to AccessTokenMinutes later.
             var role = await roleManager.FindByNameAsync(roleName);
             if (role is null)
             {
@@ -259,19 +225,10 @@ internal sealed class AuthenticationService(
     }
 
     [SuppressMessage("Security", "CA5404:Do not disable token validation checks",
-        Justification = "Intentional and confined to the refresh flow. A refresh request arrives " +
-                        "precisely because the access token has expired, so the lifetime check " +
-                        "would reject every legitimate refresh. Every other check — signature, " +
-                        "issuer, audience, algorithm — still runs, so the token must still be one " +
-                        "we issued and did not tamper with. The expiry that matters here is the " +
-                        "refresh token's, which is checked against the database in " +
-                        "ValidateStoredTokenAsync. These relaxed parameters are a local clone and " +
-                        "never touch the ones the JWT middleware uses for normal requests.")]
+        Justification = "Refresh only: the access token is expected to be expired. Signature, issuer, " +
+                        "audience and algorithm are still checked, on a local clone of the parameters.")]
     private ClaimsPrincipal? GetPrincipalFromExpiredToken(string accessToken)
     {
-        // A copy of the normal rules with lifetime checking switched off. Everything else
-        // — signature, issuer, audience — still applies, so an attacker cannot simply
-        // present a token they made up.
         var parameters = tokenValidationParameters.Clone();
         parameters.ValidateLifetime = false;
 
@@ -280,10 +237,7 @@ internal sealed class AuthenticationService(
             var principal = new JwtSecurityTokenHandler()
                 .ValidateToken(accessToken, parameters, out var validatedToken);
 
-            // Why check the algorithm explicitly: a classic JWT attack is to re-sign a
-            // token with "alg": "none" or a weaker algorithm and hope the server accepts
-            // whatever the token itself declares. Pinning the expected algorithm here
-            // closes that off.
+            // Why pin the algorithm: blocks tokens re-signed with "none" or a weaker one.
             if (validatedToken is not JwtSecurityToken jwt ||
                 !jwt.Header.Alg.Equals(SecurityAlgorithms.HmacSha256, StringComparison.OrdinalIgnoreCase))
             {
@@ -299,15 +253,10 @@ internal sealed class AuthenticationService(
         }
     }
 
-    // Why a cryptographic RNG rather than Guid.NewGuid(): a refresh token is a bearer
-    // credential — whoever holds it can obtain access tokens. GUIDs are unique but not
-    // designed to be unpredictable. 256 bits from a CSPRNG are not guessable.
+    // Why a CSPRNG, not a Guid: a bearer credential must be unguessable, not just unique.
     private static string GenerateSecureToken() =>
         Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
-    // Marks every refresh token the user holds as invalidated. Called when a replay is
-    // detected: the attacker's chain and the legitimate one are indistinguishable at this
-    // point, so both are ended and the user signs in again.
     private async Task InvalidateAllTokensForUserAsync(string userId, CancellationToken cancellationToken)
     {
         await dbContext.RefreshTokens

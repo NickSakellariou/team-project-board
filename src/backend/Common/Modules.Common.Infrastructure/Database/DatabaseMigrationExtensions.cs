@@ -13,11 +13,7 @@ public static class DatabaseMigrationExtensions
     /// <param name="scope">A DI scope to resolve migrators and DbContexts from.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>A task that completes when every module's schema is up to date.</returns>
-    /// <remarks>
-    /// Called at startup in Development only. In production, applying migrations from the
-    /// running application is a poor idea: several instances would race each other, and a
-    /// failed migration takes the app down with it. That belongs in a deployment step.
-    /// </remarks>
+    /// <remarks>Development only; in production, migrating is a deployment step.</remarks>
     public static async Task MigrateModuleDatabasesAsync(
         this IServiceScope scope,
         CancellationToken cancellationToken = default)

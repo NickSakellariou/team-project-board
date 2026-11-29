@@ -1,9 +1,6 @@
 namespace Modules.Users.Tests.Integration.Contracts;
 
-// Why redeclare the request and response shapes instead of referencing the API's own
-// records: these tests act as a client, and a client only has the JSON contract. Sharing
-// the types would let a rename change both sides at once and the tests would still pass —
-// hiding exactly the breaking change they exist to catch.
+// Why redeclared: shared types would let a breaking rename pass both sides at once.
 
 /// <summary>Mirrors the register endpoint's request body.</summary>
 public sealed record RegisterUserRequest(string Email, string Password, string DisplayName);

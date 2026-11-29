@@ -12,10 +12,7 @@ namespace Modules.Users.Tests.Unit.Users;
 /// Covers <see cref="UpdateUserRoleHandler"/>.
 /// </summary>
 /// <remarks>
-/// Granting a role is privilege escalation, so this handler carries the worst failure mode
-/// in the module: a user left holding two roles holds the union of their claims, which is
-/// Admin, permanently. The "replaces rather than accumulates" tests exist to make that
-/// regression impossible to introduce quietly.
+/// The worst failure here is a user left holding two roles, i.e. the union of their claims.
 /// </remarks>
 public class UpdateUserRoleHandlerTests
 {
@@ -61,8 +58,7 @@ public class UpdateUserRoleHandlerTests
     {
         var user = GivenTheTargetExists(SystemRoles.User);
 
-        // Recorded by hand rather than with Received.InOrder, whose un-awaited calls the
-        // MA0134 analyzer rejects.
+        // By hand: MA0134 rejects Received.InOrder's un-awaited calls.
         var calls = new List<string>();
         _userManager.RemoveFromRolesAsync(user, Arg.Any<IEnumerable<string>>())
             .Returns(_ =>
@@ -83,9 +79,7 @@ public class UpdateUserRoleHandlerTests
             new UpdateUserRoleRequest(SystemRoles.Admin),
             CancellationToken.None);
 
-        // Order matters as much as the calls themselves: adding first would leave the user
-        // holding both roles for the duration, and holding both permanently if the removal
-        // then failed.
+        // Adding first could leave both roles if the removal then failed.
         Assert.Equal(["remove", "add"], calls);
     }
 
@@ -100,8 +94,7 @@ public class UpdateUserRoleHandlerTests
             new UpdateUserRoleRequest(SystemRoles.User),
             CancellationToken.None);
 
-        // Not just the first one. A user who somehow holds two roles has to come out of
-        // this holding exactly the requested one.
+        // All of them, not just the first.
         await _userManager.Received(1).RemoveFromRolesAsync(
             user,
             Arg.Is<IEnumerable<string>>(roles =>
@@ -139,7 +132,7 @@ public class UpdateUserRoleHandlerTests
 
         Assert.True(result.IsError);
         Assert.Equal("Users.RoleUpdateFailed", result.FirstError.Code);
-        // Continuing past a failed removal is exactly how a user ends up holding both.
+        // Otherwise the user ends up holding both.
         await _userManager.DidNotReceive().AddToRoleAsync(user, Arg.Any<string>());
     }
 
@@ -184,8 +177,7 @@ public class UpdateUserRoleHandlerTests
             new UpdateUserRoleRequest(SystemRoles.User),
             CancellationToken.None);
 
-        // The last admin demoting themselves leaves nobody able to promote anyone, so this
-        // has to stop before any write — and before the role is even looked up.
+        // Stops before any write or lookup.
         await _roleManager.DidNotReceive().RoleExistsAsync(Arg.Any<string>());
         await _userManager.DidNotReceive().RemoveFromRolesAsync(Arg.Any<User>(), Arg.Any<IEnumerable<string>>());
         await _userManager.DidNotReceive().AddToRoleAsync(Arg.Any<User>(), Arg.Any<string>());
@@ -205,7 +197,7 @@ public class UpdateUserRoleHandlerTests
         Assert.True(result.IsError);
         Assert.Equal("Users.RoleNotFound", result.FirstError.Code);
         Assert.Equal(ErrorType.NotFound, result.FirstError.Type);
-        // Checked before anything is written, so an unknown role cannot strip an existing one.
+        // Checked first, so an unknown role can't strip the existing one.
         await _userManager.DidNotReceive().RemoveFromRolesAsync(Arg.Any<User>(), Arg.Any<IEnumerable<string>>());
     }
 

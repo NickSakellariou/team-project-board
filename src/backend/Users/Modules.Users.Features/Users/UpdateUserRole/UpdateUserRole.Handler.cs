@@ -24,9 +24,7 @@ internal interface IUpdateUserRoleHandler : IHandler
 /// Replaces a user's system role with the requested one.
 /// </summary>
 /// <remarks>
-/// Business rules: the role must exist; a user holds exactly one system role, so the new
-/// one replaces the old; and an admin may not change their own role, which would let the
-/// last admin demote themselves and leave nobody able to promote anyone.
+/// Business rule: exactly one system role per user, and an admin can't change their own.
 /// </remarks>
 internal sealed class UpdateUserRoleHandler(
     UserManager<User> userManager,
@@ -58,9 +56,7 @@ internal sealed class UpdateUserRoleHandler(
 
         var currentRoles = await userManager.GetRolesAsync(user);
 
-        // Remove then add, so the user ends with exactly one role. Adding without removing
-        // would accumulate roles, and a user who is both Admin and User would hold the
-        // union of both sets of claims — which is Admin, permanently.
+        // Remove then add: two roles would grant the union of their claims.
         if (currentRoles.Count > 0)
         {
             var removeResult = await userManager.RemoveFromRolesAsync(user, currentRoles);
@@ -76,10 +72,7 @@ internal sealed class UpdateUserRoleHandler(
             return UserErrors.RoleUpdateFailed(addResult.Errors);
         }
 
-        // Why this matters more than it looks: the user's permissions live in their access
-        // token, which is still valid. They keep their old permissions until it expires —
-        // up to AccessTokenMinutes. That is the cost of stateless tokens, and the reason
-        // the access-token lifetime is short.
+        // Takes effect at their next access token; the current one keeps the old permissions.
         logger.UserRoleChanged(userId, request.Role, callerId);
 
         return new UserResponse(user.Id, user.Email!, user.DisplayName, [request.Role]);

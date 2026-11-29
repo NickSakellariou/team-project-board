@@ -20,12 +20,7 @@ public sealed record UpdateUserRoleRequest(string Role);
 /// <c>PUT /api/users/{userId}/role</c> — changes a user's system role.
 /// Requires <c>users:update</c>.
 /// </summary>
-/// <remarks>
-/// A separate slice from <c>UpdateUser</c> rather than another field on it, because it is
-/// a different operation with a different risk profile: granting a role is privilege
-/// escalation, and keeping it separate means it is separately auditable and separately
-/// authorizable if the permissions ever diverge.
-/// </remarks>
+/// <remarks>Separate from <c>UpdateUser</c>: privilege changes are audited and authorized on their own.</remarks>
 public sealed class UpdateUserRoleEndpoint : IApiEndpoint
 {
     /// <inheritdoc />

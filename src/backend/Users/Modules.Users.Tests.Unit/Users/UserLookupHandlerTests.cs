@@ -11,11 +11,7 @@ namespace Modules.Users.Tests.Unit.Users;
 /// <summary>
 /// Covers <see cref="GetCurrentUserHandler"/>.
 /// </summary>
-/// <remarks>
-/// Two classes share this file because the handlers are a matched pair: the same read,
-/// differing only in whose id arrives. Keeping them together makes it obvious when one
-/// gains behaviour the other did not.
-/// </remarks>
+/// <remarks>Shares a file with its twin, <c>GetUserByIdHandlerTests</c>, so they stay in step.</remarks>
 public class GetCurrentUserHandlerTests
 {
     private readonly UserManager<User> _userManager = IdentitySubstitutes.UserManager();

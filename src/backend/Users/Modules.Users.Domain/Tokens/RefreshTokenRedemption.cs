@@ -4,10 +4,8 @@ namespace Modules.Users.Domain.Tokens;
 /// The verdict on whether a <see cref="RefreshToken"/> may be exchanged for a new token pair.
 /// </summary>
 /// <remarks>
-/// Every rejection reaches the client as the same <c>Users.InvalidToken</c> error — telling
-/// a caller <i>why</i> their token failed hands an attacker a diagnostic tool. The
-/// distinction exists for the server: <see cref="Replayed"/> triggers a response the other
-/// rejections do not, and the log needs to say which rule fired.
+/// Clients always get <c>Users.InvalidToken</c>; the distinction is for logging and the
+/// <see cref="Replayed"/> response.
 /// </remarks>
 public enum RefreshTokenRedemption
 {

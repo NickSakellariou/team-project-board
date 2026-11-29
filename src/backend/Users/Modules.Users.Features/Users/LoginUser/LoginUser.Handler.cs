@@ -15,11 +15,8 @@ internal interface ILoginUserHandler : IHandler
 /// Signs a user in.
 /// </summary>
 /// <remarks>
-/// Almost nothing happens here, and that is intentional. Credential checking, lockout and
-/// token minting all live behind <see cref="IAuthenticationService"/> because they are
-/// infrastructure. This handler's job is to be the use case — the thing the endpoint
-/// names, the thing a test substitutes, and the place a rule like "block sign-in for
-/// unconfirmed emails" would be added.
+/// Thin on purpose: the work is in <see cref="IAuthenticationService"/>. Sign-in business
+/// rules would go here.
 /// </remarks>
 internal sealed class LoginUserHandler(IAuthenticationService authenticationService) : ILoginUserHandler
 {

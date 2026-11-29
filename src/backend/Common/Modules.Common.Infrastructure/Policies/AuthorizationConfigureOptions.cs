@@ -10,16 +10,8 @@ namespace Modules.Common.Infrastructure.Policies;
 /// <see cref="AuthorizationOptions"/>.
 /// </summary>
 /// <remarks>
-/// <para>
-/// <c>IConfigureOptions&lt;T&gt;</c> is the framework's extension point for contributing
-/// to a settings object that something else owns. Registering one lets us add policies
-/// after the DI container is built — which matters here, because the policies come from
-/// services (the factories) that do not exist yet when <c>AddAuthorization()</c> is called.
-/// </para>
-/// <para>
-/// See docs/concepts/dependency-injection.md for the pattern and
-/// docs/concepts/authentication-and-jwt.md for what the policies themselves do.
-/// </para>
+/// An <c>IConfigureOptions</c>, because the factories are services that don't exist yet
+/// when <c>AddAuthorization()</c> runs.
 /// </remarks>
 internal sealed class AuthorizationConfigureOptions(
     IEnumerable<IPolicyFactory> policyFactories,

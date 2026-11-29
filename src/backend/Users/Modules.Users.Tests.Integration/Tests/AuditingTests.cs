@@ -12,17 +12,8 @@ namespace Modules.Users.Tests.Integration.Tests;
 /// Verifies that <c>AuditableInterceptor</c> stamps the audit columns as rows are saved.
 /// </summary>
 /// <remarks>
-/// <para>
-/// These columns are the one thing in the module no endpoint returns, so nothing else in
-/// the suite would notice them being wrong — and they are the record you reach for after
-/// an incident, when it is too late to start collecting.
-/// </para>
-/// <para>
-/// A real database, not a substitute, because the rule that matters most here is about
-/// generated SQL: the interceptor marks <c>CreatedAtUtc</c> unmodified so the UPDATE
-/// statement leaves the column out. A fake change tracker would report the property as
-/// unmodified and prove nothing about what Postgres was actually told.
-/// </para>
+/// No endpoint returns these columns, so nothing else would notice them break. Needs a real
+/// database: what matters is the SQL that reaches Postgres.
 /// </remarks>
 public class AuditingTests(UsersApiFactory factory) : BaseApiTest(factory)
 {
@@ -35,8 +26,7 @@ public class AuditingTests(UsersApiFactory factory) : BaseApiTest(factory)
         var token = await TheOnlyRefreshTokenFor(user.Id);
 
         Assert.NotEqual(default, token.CreatedAtUtc);
-        // Null rather than equal to CreatedAtUtc: "never touched since creation" is a
-        // distinction worth being able to make when reading the table later.
+        // Null, not CreatedAtUtc, so "never updated" stays visible.
         Assert.Null(token.UpdatedAtUtc);
     }
 
@@ -48,7 +38,7 @@ public class AuditingTests(UsersApiFactory factory) : BaseApiTest(factory)
 
         var beforeRefresh = await TheOnlyRefreshTokenFor(user.Id);
 
-        // Rotation marks the old token spent, which is an UPDATE on the row just inserted.
+        // Rotation updates the row just inserted.
         var response = await Client.PostAsJsonAsync(
             "/api/users/refresh",
             new RefreshTokenRequest(tokens.AccessToken, tokens.RefreshToken));
@@ -60,10 +50,7 @@ public class AuditingTests(UsersApiFactory factory) : BaseApiTest(factory)
         Assert.True(afterRefresh.Used);
         Assert.NotNull(afterRefresh.UpdatedAtUtc);
 
-        // The guard this test exists for. Without the interceptor marking CreatedAtUtc
-        // unmodified, the UPDATE would carry the column along and overwrite the original
-        // creation time with whatever the loaded entity happened to hold — quietly, and
-        // only ever noticed by someone reading the audit trail long afterwards.
+        // The point of this test: the UPDATE must not overwrite the creation time.
         Assert.Equal(beforeRefresh.CreatedAtUtc, afterRefresh.CreatedAtUtc);
     }
 
@@ -75,8 +62,7 @@ public class AuditingTests(UsersApiFactory factory) : BaseApiTest(factory)
 
         var token = await TheOnlyRefreshTokenFor(user.Id);
 
-        // The server's local time zone is an accident of where the container runs. A
-        // timestamp stamped in local time is comparable with nothing else in the table.
+        // The container's local time zone is arbitrary.
         Assert.Equal(DateTimeKind.Utc, token.CreatedAtUtc.Kind);
         Assert.InRange(token.CreatedAtUtc, DateTime.UtcNow.AddMinutes(-5), DateTime.UtcNow.AddMinutes(1));
     }

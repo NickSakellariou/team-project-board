@@ -3,20 +3,9 @@ using NetArchTest.Rules;
 namespace Modules.Common.Tests.Architecture;
 
 /// <summary>
-/// Asserts that the module boundaries described in docs/adr/ actually hold.
+/// Asserts that the module boundaries described in <c>docs/adr/</c> actually hold.
 /// </summary>
-/// <remarks>
-/// <para>
-/// Architecture erodes one reasonable-looking shortcut at a time. Nothing stops a
-/// developer in a hurry from adding a ProjectReference and calling into another module
-/// directly — nothing except a test that fails when they do.
-/// </para>
-/// <para>
-/// These run in milliseconds and need no database. They are the cheapest tests in the
-/// solution and, for a modular monolith, among the most valuable: they are what makes the
-/// word "modular" true rather than aspirational.
-/// </para>
-/// </remarks>
+/// <remarks>See <c>docs/adr/0011-architecture-tests.md</c>.</remarks>
 public class ModuleBoundaryTests
 {
     private const string UsersNamespace = "Modules.Users";
@@ -26,13 +15,7 @@ public class ModuleBoundaryTests
     /// The Domain layer must not depend on infrastructure, features or the web.
     /// </summary>
     /// <remarks>
-    /// The dependency rule of Clean Architecture, stated as a test. If the domain ever
-    /// references EF Core or ASP.NET Core, the business rules can no longer be tested or
-    /// reasoned about without those frameworks.
-    ///
-    /// Note the deliberate exception: Microsoft.AspNetCore.Identity is permitted, because
-    /// User derives from IdentityUser. That trade is recorded in
-    /// docs/adr/0008-identity-and-jwt.md — an accepted exception, not an oversight.
+    /// Identity is the accepted exception, since User derives from IdentityUser (ADR-0008).
     /// </remarks>
     [Fact]
     public void UsersDomain_ShouldNotDependOnInfrastructureOrFeatures()
@@ -54,10 +37,8 @@ public class ModuleBoundaryTests
     /// The PublicApi project must depend on nothing inside its own module.
     /// </summary>
     /// <remarks>
-    /// This is the load-bearing test of the whole scheme. Every other module is allowed to
-    /// reference PublicApi, so anything reachable from it is transitively reachable by all
-    /// of them. The moment a contract exposes a domain entity, the boundary is gone —
-    /// and it would go quietly, because everything would still compile.
+    /// The load-bearing rule: every module may reference PublicApi, so whatever it reaches,
+    /// they all reach.
     /// </remarks>
     [Fact]
     public void UsersPublicApi_ShouldNotDependOnTheRestOfItsModule()
@@ -77,11 +58,7 @@ public class ModuleBoundaryTests
     /// <summary>
     /// A module may only reach another module through its PublicApi.
     /// </summary>
-    /// <remarks>
-    /// With one module this passes trivially, and that is fine — it is written now so it
-    /// is already in place when Projects, Boards and Collaboration arrive, which is
-    /// exactly when the rule starts being tempting to break.
-    /// </remarks>
+    /// <remarks>Trivial with one module; in place for when Projects and Boards arrive.</remarks>
     [Fact]
     public void UsersModule_ShouldNotDependOnOtherModulesInternals()
     {
@@ -100,9 +77,7 @@ public class ModuleBoundaryTests
         Assert.True(result.IsSuccessful, FormatFailure(result));
     }
 
-    /// <summary>
-    /// Nothing outside the Users module may reference its internals.
-    /// </summary>
+    /// <summary>Common.Domain must not depend on any module.</summary>
     [Fact]
     public void CommonProjects_ShouldNotDependOnAnyModule()
     {
@@ -114,9 +89,7 @@ public class ModuleBoundaryTests
         Assert.True(result.IsSuccessful, FormatFailure(result));
     }
 
-    /// <summary>
-    /// The PublicApi contracts must be public, or no other module could use them.
-    /// </summary>
+    /// <summary>PublicApi contracts must be public, or no other module could use them.</summary>
     [Fact]
     public void UsersPublicApiTypes_ShouldBePublic()
     {
@@ -130,13 +103,8 @@ public class ModuleBoundaryTests
         Assert.True(result.IsSuccessful, FormatFailure(result));
     }
 
-    /// <summary>
-    /// Confirms the PublicApi namespace exists and holds the module's contract.
-    /// </summary>
-    /// <remarks>
-    /// A guard against the previous tests passing for the wrong reason: an empty or
-    /// deleted PublicApi project would satisfy every "must not depend on" rule above.
-    /// </remarks>
+    /// <summary>PublicApi holds at least one contract.</summary>
+    /// <remarks>An empty PublicApi would pass every rule above vacuously.</remarks>
     [Fact]
     public void UsersPublicApi_ShouldExposeAtLeastOneContract()
     {

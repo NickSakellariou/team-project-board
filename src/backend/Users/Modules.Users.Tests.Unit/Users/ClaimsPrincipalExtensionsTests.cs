@@ -6,13 +6,7 @@ namespace Modules.Users.Tests.Unit.Users;
 /// <summary>
 /// Covers <see cref="ClaimsPrincipalExtensions"/>.
 /// </summary>
-/// <remarks>
-/// Four lines of code that every authenticated endpoint depends on. When this returns
-/// null the endpoints do not crash — they answer <c>Request.NotAuthenticated</c>, so a
-/// break here looks to a client exactly like an expired session, on every route at once.
-/// The fallback is the fragile part: it exists because ASP.NET Core's JWT handler rewrites
-/// the standard <c>sub</c> claim, which is framework behaviour that can change under us.
-/// </remarks>
+/// <remarks>Every authenticated endpoint depends on it; a break looks like an expired session everywhere.</remarks>
 public class ClaimsPrincipalExtensionsTests
 {
     private const string UserIdClaimType = "userid";

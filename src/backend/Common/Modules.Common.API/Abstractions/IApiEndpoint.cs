@@ -6,17 +6,7 @@ namespace Modules.Common.API.Abstractions;
 /// One HTTP endpoint, able to register its own route.
 /// </summary>
 /// <remarks>
-/// <para>
-/// This is what replaces controllers. A controller is a class that accumulates endpoints
-/// until it is a thousand lines long and every action shares constructor dependencies it
-/// mostly does not need. Here each endpoint is its own class, in its own feature folder,
-/// next to the handler and validator it belongs with.
-/// </para>
-/// <para>
-/// At startup <c>RegisterApiEndpointsFromAssemblyContaining</c> finds every implementation
-/// and <c>MapApiEndpoints</c> calls <see cref="MapEndpoint"/> on each, so adding a route
-/// means adding a file — nothing central needs editing.
-/// </para>
+/// Replaces controllers (ADR-0005). Found at startup, so a new route is just a new file.
 /// </remarks>
 public interface IApiEndpoint
 {

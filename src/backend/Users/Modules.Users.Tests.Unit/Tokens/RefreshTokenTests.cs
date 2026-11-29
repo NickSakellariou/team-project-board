@@ -6,12 +6,6 @@ namespace Modules.Users.Tests.Unit.Tokens;
 /// Covers <see cref="RefreshToken.CanBeRedeemedBy"/>, the rule set that decides whether a
 /// refresh token still buys a new session.
 /// </summary>
-/// <remarks>
-/// These rules were previously inside <c>AuthenticationService</c>, where reaching them
-/// meant a real Postgres, a signing key and an HTTP round trip — so expiry and the two
-/// binding checks had no test at all. On the entity they are a pure function, which is
-/// what makes the awkward cases below cheap enough to be worth asserting.
-/// </remarks>
 public class RefreshTokenTests
 {
     private static readonly DateTime Now = new(2026, 9, 20, 12, 0, 0, DateTimeKind.Utc);
@@ -106,9 +100,7 @@ public class RefreshTokenTests
     [Fact]
     public void CanBeRedeemedBy_ReturnsReplayed_EvenWhenTheTokenIsAlsoExpiredAndInvalidated()
     {
-        // Precedence matters: a replayed token is usually also expired or invalidated, and
-        // reporting either of those instead would skip the response that protects the
-        // account — cutting off the whole token chain.
+        // Replay must win, or the chain wouldn't be cut off.
         var token = Redeemable();
         token.MarkUsed();
         token.Invalidated = true;

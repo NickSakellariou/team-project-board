@@ -4,20 +4,8 @@ namespace Modules.Common.Domain.Results;
 /// A single failure, described as data rather than thrown as an exception.
 /// </summary>
 /// <remarks>
-/// <para>
-/// An <see cref="Error"/> carries a machine-readable <see cref="Code"/> (which the API
-/// returns so a client can branch on it), a human-readable <see cref="Description"/>, and
-/// a <see cref="Type"/> the API layer maps to an HTTP status code.
-/// </para>
-/// <para>
-/// It is a <c>readonly record struct</c>: a value type, so creating one allocates nothing
-/// on the heap, and immutable, so an error cannot be altered after the fact.
-/// </para>
-/// <para>
-/// Errors are never constructed directly. Each module declares its own errors in one
-/// static class (see <c>UserErrors</c>) using the factory methods below, so the full set
-/// of failures a module can produce is readable in one file.
-/// </para>
+/// Modules declare their errors in one static class (e.g. <c>UserErrors</c>) using the
+/// factories below, never by constructing one directly.
 /// </remarks>
 public readonly record struct Error
 {

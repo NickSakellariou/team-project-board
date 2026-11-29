@@ -8,11 +8,7 @@ namespace Modules.Users.Tests.Integration.Tests;
 /// <summary>
 /// Exercises registration, sign-in and token refresh end to end.
 /// </summary>
-/// <remarks>
-/// These are the tests that would have caught a middleware ordering mistake, a policy that
-/// was never registered, or a claim that never reached the token — none of which any unit
-/// test can see.
-/// </remarks>
+/// <remarks>Catches what unit tests can't: middleware order, unregistered policies, missing claims.</remarks>
 public class AuthenticationFlowTests(UsersApiFactory factory) : BaseApiTest(factory)
 {
     [Fact]
@@ -42,8 +38,7 @@ public class AuthenticationFlowTests(UsersApiFactory factory) : BaseApiTest(fact
             "/api/users/register",
             new RegisterUserRequest("nick@example.com", "Password1", "Someone Else"));
 
-        // Proves the whole Result-to-ProblemDetails path: a domain Conflict error becomes
-        // a 409 rather than an unhandled exception or a 500.
+        // A Conflict error must become a 409, not a 500.
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
 
@@ -84,8 +79,7 @@ public class AuthenticationFlowTests(UsersApiFactory factory) : BaseApiTest(fact
     [Fact]
     public async Task Login_IsRejectedTheSameWay_WithAnUnknownEmail()
     {
-        // Deliberately indistinguishable from a wrong password, so the endpoint cannot be
-        // used to discover which email addresses have accounts.
+        // Same as a wrong password, so emails can't be probed.
         var response = await Client.PostAsJsonAsync(
             "/api/users/login",
             new LoginUserRequest("nobody@example.com", "Password1"));
@@ -139,8 +133,7 @@ public class AuthenticationFlowTests(UsersApiFactory factory) : BaseApiTest(fact
         var refreshed = await response.Content.ReadFromJsonAsync<TokenResponse>();
 
         Assert.NotNull(refreshed);
-        // Rotation: the refresh token must be a new one, or a stolen token would stay
-        // usable indefinitely.
+        // Rotation: a new refresh token every time.
         Assert.NotEqual(tokens.RefreshToken, refreshed.RefreshToken);
     }
 
@@ -156,8 +149,7 @@ public class AuthenticationFlowTests(UsersApiFactory factory) : BaseApiTest(fact
 
         first.EnsureSuccessStatusCode();
 
-        // The replay. The first refresh spent this token; presenting it again is the
-        // signature of a stolen token being reused.
+        // The replay: this token was spent by the first refresh.
         var replay = await Client.PostAsJsonAsync(
             "/api/users/refresh",
             new RefreshTokenRequest(tokens.AccessToken, tokens.RefreshToken));
@@ -182,9 +174,7 @@ public class AuthenticationFlowTests(UsersApiFactory factory) : BaseApiTest(fact
             "/api/users/refresh",
             new RefreshTokenRequest(tokens.AccessToken, tokens.RefreshToken));
 
-        // ...and the legitimate token issued a moment ago is now dead too. That is
-        // intended: once a chain is known to be compromised, ending all of it is safer
-        // than guessing which holder is the real user.
+        // ...which kills the legitimate token too, by design.
         var afterReplay = await Client.PostAsJsonAsync(
             "/api/users/refresh",
             new RefreshTokenRequest(newTokens.AccessToken, newTokens.RefreshToken));

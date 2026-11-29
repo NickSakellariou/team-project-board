@@ -7,12 +7,7 @@ namespace Modules.Common.API.Extensions;
 /// <summary>
 /// Translates domain <see cref="Error"/>s into HTTP responses.
 /// </summary>
-/// <remarks>
-/// This is the single seam between the domain's vocabulary of failure and HTTP's. The
-/// domain never mentions status codes; this file is the only place that decides a
-/// <see cref="ErrorType.NotFound"/> is a 404. Change the mapping here and every endpoint
-/// in the solution follows.
-/// </remarks>
+/// <remarks>The only place error types become status codes; every endpoint follows it.</remarks>
 public static class EndpointResultsExtensions
 {
     /// <summary>
@@ -36,9 +31,7 @@ public static class EndpointResultsExtensions
             return Results.Problem();
         }
 
-        // Why the *first* error decides the status code: HTTP allows exactly one. When a
-        // handler returns several errors they are all reported in the body, but the
-        // status reflects the primary failure, which handlers put first.
+        // Why the first error sets the status: handlers put the primary failure first.
         var statusCode = errors[0].Type switch
         {
             ErrorType.Conflict => StatusCodes.Status409Conflict,
@@ -52,8 +45,7 @@ public static class EndpointResultsExtensions
             _ => StatusCodes.Status500InternalServerError
         };
 
-        // The body is keyed by error Code ("Users.NotFound"), so a client can branch on a
-        // stable identifier rather than string-matching the human-readable description.
+        // Keyed by code, so clients branch on a stable identifier.
         var problems = errors
             .GroupBy(error => error.Code, StringComparer.Ordinal)
             .ToDictionary(

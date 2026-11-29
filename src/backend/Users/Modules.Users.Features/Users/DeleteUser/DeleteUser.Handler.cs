@@ -18,10 +18,7 @@ internal interface IDeleteUserHandler : IHandler
 /// <summary>
 /// Deletes a user account.
 /// </summary>
-/// <remarks>
-/// Business rule: an admin cannot delete their own account. Not paternalism — it is the
-/// cheapest guard against an organisation locking itself out by removing its last admin.
-/// </remarks>
+/// <remarks>Business rule: an admin can't delete their own account (guards the last admin).</remarks>
 internal sealed class DeleteUserHandler(
     UserManager<User> userManager,
     ILogger<DeleteUserHandler> logger) : IDeleteUserHandler

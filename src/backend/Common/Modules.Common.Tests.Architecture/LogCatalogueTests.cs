@@ -9,26 +9,13 @@ namespace Modules.Common.Tests.Architecture;
 /// Asserts the rules that hold across every log catalogue at once.
 /// </summary>
 /// <remarks>
-/// <para>
-/// A catalogue's own test file pins what each of its events says. Nothing there can see the
-/// other catalogues, so nothing there can notice that two modules picked the same event id,
-/// or that a new catalogue claimed a range another one already owns. Event ids are one
-/// number line shared by the whole solution — this is the only place that sees all of it.
-/// </para>
-/// <para>
-/// The allocation these tests enforce is written down in <c>docs/log-event-ids.md</c>, and
-/// the <c>adding-a-log</c> skill describes the steps for adding an event.
-/// </para>
+/// Event ids share one number line across the solution, and only this class sees every
+/// catalogue. Allocation: <c>docs/log-event-ids.md</c>.
 /// </remarks>
 public class LogCatalogueTests
 {
-    /// <summary>
-    /// A catalogue must declare the range it owns.
-    /// </summary>
-    /// <remarks>
-    /// Everything below is built on those two constants, so a catalogue without them would
-    /// quietly opt out of every rule here rather than fail one.
-    /// </remarks>
+    /// <summary>A catalogue must declare the range it owns.</summary>
+    /// <remarks>Without one, a catalogue would silently skip every rule below.</remarks>
     [Fact]
     public void EveryCatalogue_DeclaresItsRange()
     {
@@ -85,13 +72,8 @@ public class LogCatalogueTests
         Assert.True(inverted.Count == 0, $"Inverted event id ranges: {string.Join(", ", inverted)}");
     }
 
-    /// <summary>
-    /// Every event id sits inside the range its own catalogue claims.
-    /// </summary>
-    /// <remarks>
-    /// The mistake this catches is copying an existing declaration to write a new one and
-    /// changing everything except the id's leading digits.
-    /// </remarks>
+    /// <summary>Every event id sits inside its own catalogue's range.</summary>
+    /// <remarks>Catches a declaration copied from another catalogue with its id unchanged.</remarks>
     [Fact]
     public void EveryEventId_IsInsideItsCataloguesRange()
     {
@@ -107,13 +89,8 @@ public class LogCatalogueTests
         Assert.True(outOfRange.Count == 0, $"Event ids outside their range: {string.Join(", ", outOfRange)}");
     }
 
-    /// <summary>
-    /// No two events anywhere share an id.
-    /// </summary>
-    /// <remarks>
-    /// The one failure that is invisible in production rather than merely wrong: two events
-    /// with one id means a dashboard filtered on it shows both, and neither count is real.
-    /// </remarks>
+    /// <summary>No two events anywhere share an id.</summary>
+    /// <remarks>A shared id silently merges two events on every dashboard filtered by it.</remarks>
     [Fact]
     public void EveryEventId_IsUniqueAcrossTheSolution()
     {
@@ -128,14 +105,8 @@ public class LogCatalogueTests
         Assert.True(duplicates.Count == 0, $"Duplicate event ids: {string.Join("; ", duplicates)}");
     }
 
-    /// <summary>
-    /// Message templates use PascalCase placeholders.
-    /// </summary>
-    /// <remarks>
-    /// A placeholder is a field name in the log store, not a C# parameter — <c>{UserId}</c>
-    /// and <c>{userId}</c> are two different columns, and mixing them is how a saved query
-    /// ends up returning half the events it should.
-    /// </remarks>
+    /// <summary>Message templates use PascalCase placeholders.</summary>
+    /// <remarks>Placeholders are log-store fields: <c>{UserId}</c> and <c>{userId}</c> would be two columns.</remarks>
     [Fact]
     public void EveryMessageTemplate_UsesPascalCasePlaceholders()
     {
@@ -150,14 +121,8 @@ public class LogCatalogueTests
         Assert.True(offenders.Count == 0, $"Placeholders that are not PascalCase: {string.Join(", ", offenders)}");
     }
 
-    /// <summary>
-    /// An event declares a level rather than taking one from its caller.
-    /// </summary>
-    /// <remarks>
-    /// <c>[LoggerMessage]</c> allows a run-time <c>LogLevel</c> parameter. That would make
-    /// the severity of an event a property of the call site, so the same id could arrive at
-    /// Information from one place and Error from another, and no alert could be built on it.
-    /// </remarks>
+    /// <summary>An event declares its level rather than taking one from its caller.</summary>
+    /// <remarks>Otherwise one id could arrive at different levels, and no alert could rely on it.</remarks>
     [Fact]
     public void EveryEvent_DeclaresItsLevel()
     {
@@ -194,17 +159,14 @@ public class LogCatalogueTests
         Assert.NotEmpty(LogEvents);
     }
 
-    // ----------------------------------------------------------------------------------
     // Discovery
-    // ----------------------------------------------------------------------------------
 
     private static readonly Regex PlaceholderPattern = new(
         @"\{(?<placeholder>\w+)[:,}]",
         RegexOptions.ExplicitCapture,
         TimeSpan.FromSeconds(1));
 
-    // Every assembly that is allowed to declare log events. A new module adds its Domain
-    // here at the same time as it adds its catalogue.
+    // Every assembly allowed to declare log events. A new module adds its own here.
     private static readonly Assembly[] CatalogueAssemblies =
     [
         typeof(Common.API.Logging.CommonApiLogs).Assembly,
@@ -236,9 +198,7 @@ public class LogCatalogueTests
                 entry.Attribute.Message ?? string.Empty,
                 RangeOf(catalogue))))];
 
-    // An attribute that leaves Level unset stores (LogLevel)(-1), which is not a defined
-    // member of the enum. That is the "the call site decides" case, and
-    // EveryEvent_DeclaresItsLevel is what rejects it.
+    // An unset Level is stored as (LogLevel)(-1), which is not a defined enum member.
     private static LogLevel? DeclaredLevel(LoggerMessageAttribute attribute) =>
         Enum.IsDefined(attribute.Level) ? attribute.Level : null;
 

@@ -24,10 +24,7 @@ internal sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refre
         builder.Property(token => token.JwtId).HasMaxLength(128).IsRequired();
         builder.Property(token => token.UserId).HasMaxLength(450).IsRequired();
 
-        // A foreign key to the user, with cascade delete: deleting a user must not leave
-        // tokens behind that could still be redeemed. This FK is allowed because both
-        // tables are inside this module's schema — the rule the architecture forbids is a
-        // foreign key that crosses into *another* module's schema.
+        // Cascade, so a deleted user leaves no redeemable tokens. Same schema, so the FK is allowed.
         builder.HasOne<User>()
             .WithMany()
             .HasForeignKey(token => token.UserId)
