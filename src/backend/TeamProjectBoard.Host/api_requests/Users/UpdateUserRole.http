@@ -1,0 +1,27 @@
+### Promote the user to Admin. Expect 200 with "roles": ["Admin"]; exactly one role.
+### It takes effect at their next access token, not on the one they hold now.
+PUT {{host}}/api/users/{{userId}}/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "role": "Admin"
+}
+
+### An ordinary user promoting someone. Expect 403: the escalation this endpoint refuses.
+PUT {{host}}/api/users/{{otherUserId}}/role
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "role": "Admin"
+}
+
+### An unknown role. Expect 400; role names are case-sensitive.
+PUT {{host}}/api/users/{{userId}}/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "role": "Superuser"
+}

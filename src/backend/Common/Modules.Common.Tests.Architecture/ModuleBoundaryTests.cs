@@ -5,11 +5,20 @@ namespace Modules.Common.Tests.Architecture;
 /// <summary>
 /// Asserts that the module boundaries described in <c>docs/adr/</c> actually hold.
 /// </summary>
-/// <remarks>See <c>docs/adr/0011-architecture-tests.md</c>.</remarks>
+/// <remarks>
+/// Each rule runs once per module in <see cref="ModuleAssemblies.Modules"/>. See
+/// <c>docs/adr/0011-architecture-tests.md</c>.
+/// </remarks>
 public class ModuleBoundaryTests
 {
-    private const string UsersNamespace = "Modules.Users";
-    private const string UsersPublicApiNamespace = "Modules.Users.PublicApi";
+    // Modules planned but not built yet, so a premature reference fails too.
+    private static readonly string[] PlannedModuleInternals =
+    [
+        "Modules.Boards.Domain", "Modules.Boards.Infrastructure", "Modules.Boards.Features",
+        "Modules.Collaboration.Domain", "Modules.Collaboration.Infrastructure", "Modules.Collaboration.Features"
+    ];
+
+    public static TheoryData<string> ModuleNames => new(ModuleAssemblies.Modules.Keys);
 
     /// <summary>
     /// The Domain layer must not depend on infrastructure, features or the web.
@@ -17,14 +26,17 @@ public class ModuleBoundaryTests
     /// <remarks>
     /// Identity is the accepted exception, since User derives from IdentityUser (ADR-0008).
     /// </remarks>
-    [Fact]
-    public void UsersDomain_ShouldNotDependOnInfrastructureOrFeatures()
+    [Theory]
+    [MemberData(nameof(ModuleNames))]
+    public void Domain_ShouldNotDependOnInfrastructureOrFeatures(string moduleName)
     {
-        var result = Types.InAssembly(ModuleAssemblies.UsersDomain)
+        var module = ModuleAssemblies.Modules[moduleName];
+
+        var result = Types.InAssembly(module.Domain)
             .Should()
             .NotHaveDependencyOnAny(
-                "Modules.Users.Infrastructure",
-                "Modules.Users.Features",
+                $"{module.Namespace}.Infrastructure",
+                $"{module.Namespace}.Features",
                 "Microsoft.EntityFrameworkCore",
                 "Microsoft.AspNetCore.Http",
                 "Microsoft.AspNetCore.Builder")
@@ -34,22 +46,21 @@ public class ModuleBoundaryTests
     }
 
     /// <summary>
-    /// The PublicApi project must depend on nothing inside its own module.
+    /// The PublicApi project must depend on nothing inside its own module, nor on Common.
     /// </summary>
     /// <remarks>
     /// The load-bearing rule: every module may reference PublicApi, so whatever it reaches,
     /// they all reach.
     /// </remarks>
-    [Fact]
-    public void UsersPublicApi_ShouldNotDependOnTheRestOfItsModule()
+    [Theory]
+    [MemberData(nameof(ModuleNames))]
+    public void PublicApi_ShouldNotDependOnTheRestOfItsModule(string moduleName)
     {
-        var result = Types.InAssembly(ModuleAssemblies.UsersPublicApi)
+        var module = ModuleAssemblies.Modules[moduleName];
+
+        var result = Types.InAssembly(module.PublicApi)
             .Should()
-            .NotHaveDependencyOnAny(
-                "Modules.Users.Domain",
-                "Modules.Users.Infrastructure",
-                "Modules.Users.Features",
-                "Modules.Common")
+            .NotHaveDependencyOnAny([.. module.InternalNamespaces, "Modules.Common"])
             .GetResult();
 
         Assert.True(result.IsSuccessful, FormatFailure(result));
@@ -58,18 +69,22 @@ public class ModuleBoundaryTests
     /// <summary>
     /// A module may only reach another module through its PublicApi.
     /// </summary>
-    /// <remarks>Trivial with one module; in place for when Projects and Boards arrive.</remarks>
-    [Fact]
-    public void UsersModule_ShouldNotDependOnOtherModulesInternals()
+    /// <remarks>Projects calls Users, so this is the rule that keeps that call honest.</remarks>
+    [Theory]
+    [MemberData(nameof(ModuleNames))]
+    public void Module_ShouldNotDependOnOtherModulesInternals(string moduleName)
     {
+        var module = ModuleAssemblies.Modules[moduleName];
+
         string[] otherModuleInternals =
         [
-            "Modules.Projects.Domain", "Modules.Projects.Infrastructure", "Modules.Projects.Features",
-            "Modules.Boards.Domain", "Modules.Boards.Infrastructure", "Modules.Boards.Features",
-            "Modules.Collaboration.Domain", "Modules.Collaboration.Infrastructure", "Modules.Collaboration.Features"
+            .. ModuleAssemblies.Modules.Values
+                .Where(other => other != module)
+                .SelectMany(other => other.InternalNamespaces),
+            .. PlannedModuleInternals
         ];
 
-        var result = Types.InAssemblies(ModuleAssemblies.UsersModule)
+        var result = Types.InAssemblies(module.All)
             .Should()
             .NotHaveDependencyOnAny(otherModuleInternals)
             .GetResult();
@@ -79,21 +94,22 @@ public class ModuleBoundaryTests
 
     /// <summary>Common.Domain must not depend on any module.</summary>
     [Fact]
-    public void CommonProjects_ShouldNotDependOnAnyModule()
+    public void CommonDomain_ShouldNotDependOnAnyModule()
     {
         var result = Types.InAssembly(ModuleAssemblies.CommonDomain)
             .Should()
-            .NotHaveDependencyOn(UsersNamespace)
+            .NotHaveDependencyOnAny([.. ModuleAssemblies.Modules.Values.Select(module => module.Namespace)])
             .GetResult();
 
         Assert.True(result.IsSuccessful, FormatFailure(result));
     }
 
     /// <summary>PublicApi contracts must be public, or no other module could use them.</summary>
-    [Fact]
-    public void UsersPublicApiTypes_ShouldBePublic()
+    [Theory]
+    [MemberData(nameof(ModuleNames))]
+    public void PublicApiTypes_ShouldBePublic(string moduleName)
     {
-        var result = Types.InAssembly(ModuleAssemblies.UsersPublicApi)
+        var result = Types.InAssembly(ModuleAssemblies.Modules[moduleName].PublicApi)
             .That()
             .DoNotHaveNameEndingWith("AssemblyReference", StringComparison.Ordinal)
             .Should()
@@ -105,12 +121,15 @@ public class ModuleBoundaryTests
 
     /// <summary>PublicApi holds at least one contract.</summary>
     /// <remarks>An empty PublicApi would pass every rule above vacuously.</remarks>
-    [Fact]
-    public void UsersPublicApi_ShouldExposeAtLeastOneContract()
+    [Theory]
+    [MemberData(nameof(ModuleNames))]
+    public void PublicApi_ShouldExposeAtLeastOneContract(string moduleName)
     {
-        var contractTypes = Types.InAssembly(ModuleAssemblies.UsersPublicApi)
+        var module = ModuleAssemblies.Modules[moduleName];
+
+        var contractTypes = Types.InAssembly(module.PublicApi)
             .That()
-            .ResideInNamespaceStartingWith(UsersPublicApiNamespace)
+            .ResideInNamespaceStartingWith($"{module.Namespace}.PublicApi")
             .And()
             .AreInterfaces()
             .GetTypes();

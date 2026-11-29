@@ -16,6 +16,10 @@
 
     <!-- References every module on purpose: its job is to check how they see each other. -->
     <ItemGroup>
+        <ProjectReference Include="..\..\Projects\Modules.Projects.Domain\Modules.Projects.Domain.csproj" />
+        <ProjectReference Include="..\..\Projects\Modules.Projects.Features\Modules.Projects.Features.csproj" />
+        <ProjectReference Include="..\..\Projects\Modules.Projects.Infrastructure\Modules.Projects.Infrastructure.csproj" />
+        <ProjectReference Include="..\..\Projects\Modules.Projects.PublicApi\Modules.Projects.PublicApi.csproj" />
         <ProjectReference Include="..\..\Users\Modules.Users.Domain\Modules.Users.Domain.csproj" />
         <ProjectReference Include="..\..\Users\Modules.Users.Features\Modules.Users.Features.csproj" />
         <ProjectReference Include="..\..\Users\Modules.Users.Infrastructure\Modules.Users.Infrastructure.csproj" />

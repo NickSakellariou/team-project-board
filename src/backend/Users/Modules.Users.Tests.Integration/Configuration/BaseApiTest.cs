@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using Modules.Users.Tests.Integration.Contracts;
+using Modules.Users.Tests.Integration.Contracts.Requests;
+using Modules.Users.Tests.Integration.Contracts.Responses;
 
 namespace Modules.Users.Tests.Integration.Configuration;
 
@@ -70,5 +71,14 @@ public abstract class BaseApiTest(UsersApiFactory factory) : IAsyncLifetime
     {
         var tokens = await LoginAsync(TestUsers.AdminEmail, TestUsers.AdminPassword);
         Authenticate(tokens.AccessToken);
+    }
+
+    /// <summary>Signs in as the seeded admin and returns their own record.</summary>
+    protected async Task<UserResponse> AuthenticateAsAdminAndGetSelfAsync()
+    {
+        await AuthenticateAsAdminAsync();
+
+        // The seeder generates the admin's id, so it is read the way a client would, from /me.
+        return (await Client.GetFromJsonAsync<UserResponse>("/api/users/me"))!;
     }
 }

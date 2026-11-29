@@ -77,7 +77,7 @@ Everything about registration is spread across three folders, and each folder mi
 dozen unrelated features. Vertical slices invert it:
 
 ```
-Features/Users/
+Features/
   RegisterUser/    RegisterUser.Endpoint.cs  .Handler.cs  .Validator.cs
   LoginUser/       LoginUser.Endpoint.cs     .Handler.cs  .Validator.cs
   GetUserById/     GetUserById.Endpoint.cs   .Handler.cs
@@ -116,8 +116,8 @@ Not everything can be duplicated:
 
 | Shared thing | Where | Why |
 |---|---|---|
-| Routes | `Users/Shared/Routes/RouteConsts.cs` | So the URL surface is visible in one place and a base-path change is one edit. |
-| Response DTOs | `Users/Shared/UserResponse.cs` | Several slices return the same shape to the same client. |
+| Routes | `Features/Shared/Routes/RouteConsts.cs` | So the URL surface is visible in one place and a base-path change is one edit. |
+| Response DTOs and their mapping | `Features/Shared/Responses/` | Several slices return the same shape to the same client. Mapping one slice alone needs lives in its `<UseCase>.Mapping.cs`. |
 | Errors | `Users.Domain/Errors/UserErrors.cs` | The module's whole failure surface, readable at a glance, with consistent codes. |
 | Domain rules | `Users.Domain` | Rules are not use cases. |
 

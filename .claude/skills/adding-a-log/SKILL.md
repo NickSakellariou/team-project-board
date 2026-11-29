@@ -37,6 +37,7 @@ One catalogue per project that logs, named `<Area>Logs`:
 | `Modules.Common.Infrastructure` | `CommonInfrastructureLogs` |
 | `TeamProjectBoard.Host` | `HostLogs` |
 | Anywhere in the Users module | `UserLogs`, in `Modules.Users.Domain/Logging/` |
+| Anywhere in the Projects module | `ProjectLogs`, in `Modules.Projects.Domain/Logging/` |
 
 A module's catalogue lives in its **Domain** project, so Features and Infrastructure can
 both reach it — the same reasoning that puts `UserErrors` there.
@@ -116,6 +117,7 @@ Every catalogue has one test file, and it must gain a test named `<EventName>_..
 | `CommonApiLogs`, `CommonApplicationLogs`, `CommonInfrastructureLogs` | `Common/Modules.Common.Tests.Unit/Logging/` |
 | `HostLogs` | `TeamProjectBoard.Host.Tests.Unit/Logging/HostLogsTests.cs` |
 | `UserLogs` | `Users/Modules.Users.Tests.Unit/Logging/UserLogsTests.cs` |
+| `ProjectLogs` | `Projects/Modules.Projects.Tests.Unit/Logging/ProjectLogsTests.cs` |
 
 ```csharp
 [Fact]

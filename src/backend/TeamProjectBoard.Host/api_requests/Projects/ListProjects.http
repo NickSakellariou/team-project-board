@@ -1,0 +1,3 @@
+### Your projects, by name, each with your role in it. Expect 200. Never anyone else's.
+GET {{host}}/api/projects
+Authorization: Bearer {{token}}

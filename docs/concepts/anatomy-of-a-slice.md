@@ -5,13 +5,14 @@ socket to the database row and back. Every layer of the architecture appears exa
 in the order the request meets it. Once this is clear, every other feature in the codebase
 is the same shape with different nouns.
 
-Open these three files alongside it:
+Open these files alongside it:
 
-- `src/backend/Users/Modules.Users.Features/Users/RegisterUser/RegisterUser.Endpoint.cs`
-- `src/backend/Users/Modules.Users.Features/Users/RegisterUser/RegisterUser.Handler.cs`
-- `src/backend/Users/Modules.Users.Features/Users/RegisterUser/RegisterUser.Validator.cs`
+- `src/backend/Users/Modules.Users.Features/Features/RegisterUser/RegisterUser.Endpoint.cs`
+- `src/backend/Users/Modules.Users.Features/Features/RegisterUser/RegisterUser.Handler.cs`
+- `src/backend/Users/Modules.Users.Features/Features/RegisterUser/RegisterUser.Validator.cs`
+- `src/backend/Users/Modules.Users.Features/Features/RegisterUser/RegisterUser.Mapping.cs`
 
-Three files, one folder. That folder is the slice.
+Four files, one folder. That folder is the slice.
 
 ---
 
@@ -34,9 +35,9 @@ nobody understands.
 A vertical slice groups by *feature* instead:
 
 ```
-Users/RegisterUser/      RegisterUser.Endpoint.cs, .Handler.cs, .Validator.cs
-Users/LoginUser/         LoginUser.Endpoint.cs, .Handler.cs, .Validator.cs
-Users/GetUserById/       GetUserById.Endpoint.cs, .Handler.cs
+Features/RegisterUser/   RegisterUser.Endpoint.cs, .Handler.cs, .Validator.cs, .Mapping.cs
+Features/LoginUser/      LoginUser.Endpoint.cs, .Handler.cs, .Validator.cs, .Mapping.cs
+Features/GetUserById/    GetUserById.Endpoint.cs, .Handler.cs
 ```
 
 Everything registration does is in one folder. Delete the folder and registration is gone,
@@ -148,8 +149,13 @@ matching the lifetime of the `DbContext` it depends on.
 Inside `RegisterUserHandler`:
 
 ```csharp
+var user = request.MapToUser();
 var createResult = await userManager.CreateAsync(user, request.Password);
 ```
+
+`MapToUser` lives in `RegisterUser.Mapping.cs`: mapping by hand, in the slice that needs it,
+rather than through a mapping library. Mapping that several slices share, like
+`User.MapToResponse`, lives next to its response type in `Features/Shared/Responses/`.
 
 `UserManager<User>` comes from ASP.NET Core Identity, and that single call normalizes the
 email, hashes the password with PBKDF2, generates the security and concurrency stamps,
@@ -191,7 +197,7 @@ if (!createResult.Succeeded)
     return UserErrors.RegistrationFailed(createResult.Errors);  // implicitly a failed Result
 }
 
-return new UserResponse(user.Id, user.Email!, user.DisplayName, [SystemRoles.User]);
+return user.MapToResponse([SystemRoles.User]);
 ```
 
 Both lines look like ordinary returns because of the implicit conversions on `Result<T>`.
@@ -264,16 +270,21 @@ anything above it, which is why it can be tested with no database and no web ser
 
 Copy the pattern:
 
-1. Create `Users/<UseCase>/`.
+1. Create `Features/<UseCase>/`.
 2. `<UseCase>.Endpoint.cs` — the request record and an `IApiEndpoint`.
 3. `<UseCase>.Handler.cs` — an internal `I<UseCase>Handler : IHandler` and a
    `sealed` implementation returning `Result<T>`.
 4. `<UseCase>.Validator.cs` — if there is anything structural to check.
-5. Add the route to `Users/Shared/Routes/RouteConsts.cs`.
+5. `<UseCase>.Mapping.cs` — if the slice maps a request or entity that no other slice does.
+6. Add the route to `Features/Shared/Routes/RouteConsts.cs`.
 
-Register nothing. The startup scans find all three by convention, and the architecture
-tests in `Modules.Common.Tests.Architecture` fail the build if a name does not match — so
-a slice that would have silently failed to register instead fails to compile.
+A use case another module calls, rather than an HTTP client, is the same slice without the
+endpoint: `GetUsers.Handler.cs`, reached through the module's `*ModuleApi` facade.
+
+Register nothing. The startup scans find endpoints, handlers and validators by convention,
+and the architecture tests in `Modules.Common.Tests.Architecture` fail the build if a name
+does not match or a slice sits outside `Features/<UseCase>/` — so a slice that would have
+silently failed to register instead fails the build.
 
 ---
 

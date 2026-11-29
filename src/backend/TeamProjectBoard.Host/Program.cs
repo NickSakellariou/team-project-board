@@ -18,11 +18,16 @@ builder.AddCoreHostLogging();
 // Swagger, problem details, the global exception handler.
 builder.Services.AddCoreWebApiInfrastructure();
 
-// Authentication, authorization and telemetry.
-builder.Services.AddCoreInfrastructure(builder.Configuration);
+// Authentication, authorization and telemetry, including each module's own trace source.
+builder.Services.AddCoreInfrastructure(
+    builder.Configuration,
+    UsersModuleRegistration.ActivitySourceName,
+    ProjectsModuleRegistration.ActivitySourceName);
 
 // One line per module.
-builder.Services.AddUsersModule(builder.Configuration);
+builder.Services
+    .AddUsersModule(builder.Configuration)
+    .AddProjectsModule(builder.Configuration);
 
 builder.Services.AddScoped<UserSeedService>();
 
@@ -74,6 +79,9 @@ app.UseSerilogRequestLogging();
 // Authentication first: authorization needs the user it sets.
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Each module's middleware (today: tracing). After routing, so spans can name the route.
+app.UseModuleMiddlewares();
 
 // Finds every IApiEndpoint in every module.
 app.MapApiEndpoints();

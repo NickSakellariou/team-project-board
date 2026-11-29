@@ -19,12 +19,16 @@
         <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
             <_Parameter1>Modules.Users.Tests.Integration</_Parameter1>
         </AssemblyAttribute>
+        <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+            <_Parameter1>Modules.Projects.Tests.Integration</_Parameter1>
+        </AssemblyAttribute>
     </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\Common\Modules.Common.API\Modules.Common.API.csproj" />
         <ProjectReference Include="..\Common\Modules.Common.Infrastructure\Modules.Common.Infrastructure.csproj" />
         <ProjectReference Include="..\TeamProjectBoard.ServiceDefaults\TeamProjectBoard.ServiceDefaults.csproj" />
+        <ProjectReference Include="..\Projects\Modules.Projects.Features\Modules.Projects.Features.csproj" />
         <ProjectReference Include="..\Users\Modules.Users.Features\Modules.Users.Features.csproj" />
     </ItemGroup>
 

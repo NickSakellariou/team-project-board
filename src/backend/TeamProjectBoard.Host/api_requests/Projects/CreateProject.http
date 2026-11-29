@@ -1,0 +1,19 @@
+### Create a project. Expect 201 with "role": "Owner": the creator always owns it.
+### Copy its id into projectId in http-client.env.json.
+POST {{host}}/api/projects
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Apollo",
+  "description": "To the moon"
+}
+
+### A blank name. Expect 400 from the validator.
+POST {{host}}/api/projects
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": ""
+}

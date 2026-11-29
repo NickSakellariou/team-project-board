@@ -1,0 +1,3 @@
+### As an owner. Expect 204; every membership goes with it. A member gets 403.
+DELETE {{host}}/api/projects/{{projectId}}
+Authorization: Bearer {{token}}

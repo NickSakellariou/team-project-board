@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+    </ItemGroup>
+
+    <!-- Lets the unit tests reach the internal handlers and helpers. -->
+    <ItemGroup>
+        <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+            <_Parameter1>Modules.Projects.Tests.Unit</_Parameter1>
+        </AssemblyAttribute>
+        <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+            <_Parameter1>DynamicProxyGenAssembly2</_Parameter1>
+        </AssemblyAttribute>
+    </ItemGroup>
+
+    <!-- No other module's internals: only Common, own Infrastructure, and PublicApi projects. -->
+    <ItemGroup>
+        <ProjectReference Include="..\..\Common\Modules.Common.API\Modules.Common.API.csproj" />
+        <ProjectReference Include="..\..\Common\Modules.Common.Application\Modules.Common.Application.csproj" />
+        <ProjectReference Include="..\Modules.Projects.Infrastructure\Modules.Projects.Infrastructure.csproj" />
+        <ProjectReference Include="..\Modules.Projects.PublicApi\Modules.Projects.PublicApi.csproj" />
+        <!-- To check that a user exists before adding them, and to name members. -->
+        <ProjectReference Include="..\..\Users\Modules.Users.PublicApi\Modules.Users.PublicApi.csproj" />    </ItemGroup>
+
+</Project>

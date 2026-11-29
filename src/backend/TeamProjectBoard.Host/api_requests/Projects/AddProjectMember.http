@@ -1,0 +1,29 @@
+### As an owner. Expect 201 with the member's name and email.
+POST {{host}}/api/projects/{{projectId}}/members
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "userId": "{{otherUserId}}",
+  "role": "Member"
+}
+
+### The same user again. Expect 409 Projects.AlreadyMember.
+POST {{host}}/api/projects/{{projectId}}/members
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "userId": "{{otherUserId}}",
+  "role": "Owner"
+}
+
+### A user with no account. Expect 404 Projects.UserNotFound.
+POST {{host}}/api/projects/{{projectId}}/members
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "userId": "00000000-0000-0000-0000-000000000000",
+  "role": "Member"
+}

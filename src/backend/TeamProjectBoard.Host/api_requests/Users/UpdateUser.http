@@ -1,0 +1,17 @@
+### As the admin. Expect 200 with the new display name. Needs users:update.
+PUT {{host}}/api/users/{{userId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "displayName": "Nicholas"
+}
+
+### A blank name. Expect 400 from the validator.
+PUT {{host}}/api/users/{{userId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "displayName": ""
+}

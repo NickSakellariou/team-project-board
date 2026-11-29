@@ -46,6 +46,19 @@ public class CommonApplicationLogsTests
                      string.Equals(field.Value, "Email: Must be a valid email address.", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void EventPublished_IsEvent2001AtDebug()
+    {
+        _logger.EventPublished("UserDeletedEvent", 1);
+
+        // Debug: it fires on every publish, and the handlers log what they did themselves.
+        var record = Assert.Single(_logger.Collector.GetSnapshot());
+        Assert.Equal(2_001, record.Id.Id);
+        Assert.Equal(nameof(CommonApplicationLogs.EventPublished), record.Id.Name);
+        Assert.Equal(LogLevel.Debug, record.Level);
+        Assert.Equal("Publishing UserDeletedEvent to 1 handlers", record.Message);
+    }
+
     /// <summary>Every event in the catalogue has a test above, found by its <c>&lt;EventName&gt;_</c> prefix.</summary>
     [Fact]
     public void EveryEvent_HasATest()

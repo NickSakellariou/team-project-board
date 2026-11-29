@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Modules.Common.Infrastructure.Database;
 using Modules.Common.Infrastructure.Policies;
 using Modules.Users.Domain.Authentication;
-using Modules.Users.Domain.Users;
+using Modules.Users.Domain.Entities;
 using Modules.Users.Infrastructure.Authorization;
 using Modules.Users.Infrastructure.Database;
 using Modules.Users.Infrastructure.Policies;

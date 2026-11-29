@@ -1,5 +1,5 @@
-using Microsoft.EntityFrameworkCore;
-using Modules.Users.Infrastructure.Database;
+using Modules.Users.Features.Features.GetUsers;
+using Modules.Users.Features.Features.UserExists;
 using Modules.Users.PublicApi;
 using Modules.Users.PublicApi.Contracts;
 
@@ -8,38 +8,21 @@ namespace Modules.Users.Features.InternalApi;
 /// <summary>
 /// Implements <see cref="IUserModuleApi"/> for in-process callers.
 /// </summary>
-/// <remarks>Internal: other modules see only the interface.</remarks>
-internal sealed class UserModuleApi(UsersDbContext dbContext) : IUserModuleApi
+/// <remarks>
+/// A facade: each method is a handler-only slice, so cross-module calls are built like HTTP
+/// ones. Internal: other modules see only the interface.
+/// </remarks>
+internal sealed class UserModuleApi(
+    IUserExistsHandler userExistsHandler,
+    IGetUsersHandler getUsersHandler) : IUserModuleApi
 {
     /// <inheritdoc />
-    public Task<bool> UserExistsAsync(string userId, CancellationToken cancellationToken) =>
-        dbContext.Users
-            // AnyAsync issues SELECT EXISTS(...) — the database stops at the first match
-            // and returns a boolean, instead of materializing a whole user row to discard.
-            .AnyAsync(user => user.Id == userId, cancellationToken);
+    public async Task<bool> UserExistsAsync(string userId, CancellationToken cancellationToken) =>
+        (await userExistsHandler.HandleAsync(userId, cancellationToken)).Value;
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<UserSummary>> GetUsersAsync(
         IReadOnlyCollection<string> userIds,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(userIds);
-
-        if (userIds.Count == 0)
-        {
-            // Guard rather than let EF build `WHERE id IN ()`, which is a needless
-            // round trip for a question we already know the answer to.
-            return [];
-        }
-
-        return await dbContext.Users
-            // AsNoTracking: this is a read whose results are never modified, so the change
-            // tracker's snapshot of every row would be pure overhead.
-            .AsNoTracking()
-            .Where(user => userIds.Contains(user.Id))
-            // Projecting in the query means SELECT id, email, display_name rather than
-            // every column including the password hash.
-            .Select(user => new UserSummary(user.Id, user.Email!, user.DisplayName))
-            .ToListAsync(cancellationToken);
-    }
+        CancellationToken cancellationToken) =>
+        (await getUsersHandler.HandleAsync(userIds, cancellationToken)).Value!;
 }

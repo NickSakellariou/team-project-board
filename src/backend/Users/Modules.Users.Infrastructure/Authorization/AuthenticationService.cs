@@ -11,10 +11,10 @@ using Microsoft.IdentityModel.Tokens;
 using Modules.Common.Domain.Results;
 using Modules.Common.Infrastructure.Configuration;
 using Modules.Users.Domain.Authentication;
+using Modules.Users.Domain.Entities;
+using Modules.Users.Domain.Enums;
 using Modules.Users.Domain.Errors;
 using Modules.Users.Domain.Logging;
-using Modules.Users.Domain.Tokens;
-using Modules.Users.Domain.Users;
 using Modules.Users.Infrastructure.Database;
 
 namespace Modules.Users.Infrastructure.Authorization;

@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
+using Modules.Users.Domain.Entities;
 using Modules.Users.Domain.Policies;
-using Modules.Users.Domain.Users;
 using TeamProjectBoard.Host.Logging;
 
 namespace TeamProjectBoard.Host.Seeding;

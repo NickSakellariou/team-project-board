@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Identity;
-using Modules.Users.Domain.Users;
+using Modules.Users.Domain.Entities;
 using NSubstitute;
 
 namespace Modules.Users.Tests.Unit.Configuration;

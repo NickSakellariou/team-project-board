@@ -1,0 +1,18 @@
+### Trade the pair for a new one. Expect 200. The old refresh token is now spent.
+POST {{host}}/api/users/refresh
+Content-Type: application/json
+
+{
+  "accessToken": "{{token}}",
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Send the same, now spent, pair again. Expect 400 Users.InvalidToken, and every
+### session for the user ends: a replayed token is treated as stolen. Log in again after.
+POST {{host}}/api/users/refresh
+Content-Type: application/json
+
+{
+  "accessToken": "{{token}}",
+  "refreshToken": "{{refreshToken}}"
+}

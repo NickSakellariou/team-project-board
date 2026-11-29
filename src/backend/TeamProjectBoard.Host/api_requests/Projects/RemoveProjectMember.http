@@ -1,0 +1,7 @@
+### As an owner, remove a member. Expect 204. A member removing someone else gets 403.
+DELETE {{host}}/api/projects/{{projectId}}/members/{{otherUserId}}
+Authorization: Bearer {{token}}
+
+### Leave the project yourself. Expect 204, or 409 Projects.LastOwner if you're its only owner.
+DELETE {{host}}/api/projects/{{projectId}}/members/{{userId}}
+Authorization: Bearer {{token}}

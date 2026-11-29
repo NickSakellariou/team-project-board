@@ -42,6 +42,7 @@ readable in one file, and wording is changed in one place.
 | `CommonInfrastructureLogs` | `Common/Modules.Common.Infrastructure/Logging/` | 3000–3999 |
 | `HostLogs` | `TeamProjectBoard.Host/Logging/` | 4000–4999 |
 | `UserLogs` | `Users/Modules.Users.Domain/Logging/` | 10000–10999 |
+| `ProjectLogs` | `Projects/Modules.Projects.Domain/Logging/` | 11000–11999 |
 
 Ranges 5000–9999 are left free for further shared layers. Each module then gets a
 thousand, starting at 10000:
@@ -49,7 +50,7 @@ thousand, starting at 10000:
 | Range | Module | Status |
 |---|---|---|
 | 10000–10999 | Users | in use |
-| 11000–11999 | Projects | reserved |
+| 11000–11999 | Projects | in use |
 | 12000–12999 | Boards | reserved |
 | 13000–13999 | Collaboration | reserved |
 
@@ -73,9 +74,14 @@ handler, so anything carrying 1000 is a bug or infrastructure being down.
 | Id | Name | Level | Message | Emitted from |
 |---|---|---|---|---|
 | 2000 | `ValidationFailed` | Warning | `{ContextMessage}: {ValidationErrors}` | `ValidationExtensions.LogValidationErrors` |
+| 2001 | `EventPublished` | Debug | `Publishing {EventType} to {HandlerCount} handlers` | `EventPublisher` |
 
-One event for every use case, not one per validator. The use case is a structured field, so
-"show me every failed registration" stays a query and no id has to be allocated per slice.
+2000 is one event for every use case, not one per validator. The use case is a structured
+field, so "show me every failed registration" stays a query and no id has to be allocated
+per slice.
+
+2001 is Debug because it fires on every publish and each handler logs what it actually did.
+A `{HandlerCount}` of 0 is how to spot an event nothing listens to yet.
 
 ### 3000–3999 — `CommonInfrastructureLogs`
 
@@ -139,6 +145,36 @@ the only identifier there is, and the success path records only the id. See
 10101 is an Error rather than a Warning because it only fires when role seeding never ran —
 the application is misconfigured and no registration can succeed.
 
+### 11000–11999 — `ProjectLogs`
+
+Ids only, never project names: a name is user content. `{CallerId}` is always the user who
+acted, so "everything this person changed" is one query across both sub-blocks.
+
+**11000–11099 — project lifecycle.**
+
+| Id | Name | Level | Message | Emitted from |
+|---|---|---|---|---|
+| 11000 | `ProjectCreated` | Information | `Project {ProjectId} created by {CallerId}` | `CreateProject.Handler` |
+| 11001 | `ProjectUpdated` | Information | `Project {ProjectId} updated by {CallerId}` | `UpdateProject.Handler` |
+| 11002 | `ProjectDeleted` | Information | `Project {ProjectId} deleted by {CallerId}` | `DeleteProject.Handler` |
+| 11003 | `EmptyProjectDeleted` | Information | `Deleted project {ProjectId}: its only member, {MemberId}, had their account deleted` | `RemoveDeletedUser.Handler` |
+
+**11100–11199 — membership.**
+
+| Id | Name | Level | Message | Emitted from |
+|---|---|---|---|---|
+| 11100 | `MemberAdded` | Information | `User {MemberId} added to project {ProjectId} as {Role} by {CallerId}` | `AddProjectMember.Handler` |
+| 11101 | `MemberRemoved` | Information | `User {MemberId} removed from project {ProjectId} by {CallerId}` | `RemoveProjectMember.Handler` |
+| 11102 | `MemberRoleChanged` | Information | `User {MemberId} in project {ProjectId} changed to {Role} by {CallerId}` | `UpdateProjectMemberRole.Handler` |
+| 11103 | `DeletedUserRemoved` | Information | `Removed deleted user {MemberId} from project {ProjectId}` | `RemoveDeletedUser.Handler` |
+| 11104 | `OwnerPromotedAfterUserDeletion` | **Warning** | `Promoted {MemberId} to Owner of project {ProjectId}: its last owner's account was deleted` | `RemoveDeletedUser.Handler` |
+
+On 11101, `MemberId` equal to `CallerId` means the member left rather than being removed.
+
+11003, 11103 and 11104 have no `{CallerId}`: they react to `UserDeletedEvent`, and the admin
+who deleted the account is on 10105 in the same trace. 11104 is a Warning because ownership
+changed without anyone choosing it; it's the one in this catalogue worth reviewing.
+
 ### Retired ids
 
 None yet. When an event is deleted, move its row here with a note rather than removing it,
@@ -156,6 +192,7 @@ Four things, in order of how early they catch a mistake:
    lacks a test, so adding an event and forgetting its test fails the suite.
    - `Common/Modules.Common.Tests.Unit/Logging/`
    - `Users/Modules.Users.Tests.Unit/Logging/UserLogsTests.cs`
+   - `Projects/Modules.Projects.Tests.Unit/Logging/ProjectLogsTests.cs`
    - `TeamProjectBoard.Host.Tests.Unit/Logging/HostLogsTests.cs`
 3. **`Modules.Common.Tests.Architecture/LogCatalogueTests.cs`** — the rules no single
    catalogue can check: ids unique across the whole solution, every id inside its own

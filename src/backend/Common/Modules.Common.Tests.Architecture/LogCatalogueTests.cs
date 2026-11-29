@@ -175,7 +175,10 @@ public class LogCatalogueTests
         typeof(global::TeamProjectBoard.Host.Logging.HostLogs).Assembly,
         ModuleAssemblies.UsersDomain,
         ModuleAssemblies.UsersFeatures,
-        ModuleAssemblies.UsersInfrastructure
+        ModuleAssemblies.UsersInfrastructure,
+        ModuleAssemblies.ProjectsDomain,
+        ModuleAssemblies.ProjectsFeatures,
+        ModuleAssemblies.ProjectsInfrastructure
     ];
 
     private static readonly Type[] LogCatalogues = [.. CatalogueAssemblies

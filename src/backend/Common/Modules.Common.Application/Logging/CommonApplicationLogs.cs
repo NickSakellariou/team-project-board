@@ -24,4 +24,11 @@ public static partial class CommonApplicationLogs
         this ILogger logger,
         string contextMessage,
         string validationErrors);
+
+    /// <summary>An event was published; a count of zero means nothing listens to it yet.</summary>
+    [LoggerMessage(
+        EventId = 2_001,
+        Level = LogLevel.Debug,
+        Message = "Publishing {EventType} to {HandlerCount} handlers")]
+    public static partial void EventPublished(this ILogger logger, string eventType, int handlerCount);
 }

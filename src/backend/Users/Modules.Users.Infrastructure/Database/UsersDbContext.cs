@@ -1,8 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using Modules.Users.Domain.Tokens;
-using Modules.Users.Domain.Users;
+using Modules.Users.Domain.Entities;
 
 namespace Modules.Users.Infrastructure.Database;
 
